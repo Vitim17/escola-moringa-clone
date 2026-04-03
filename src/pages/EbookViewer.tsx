@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, BookOpen, CheckCircle2, Circle } from "lucide-react";
+import { Paywall } from "@/components/Paywall";
 
 interface EbookData {
   id: string;
@@ -26,6 +27,7 @@ export default function EbookViewer() {
   const [accessId, setAccessId] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [hasAccess, setHasAccess] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -38,7 +40,7 @@ export default function EbookViewer() {
       if (!id || !user) return;
 
       try {
-        const [ebookRes, progressRes] = await Promise.all([
+        const [ebookRes, progressRes, subRes] = await Promise.all([
           supabase
             .from("ebooks")
             .select("*")
@@ -51,12 +53,28 @@ export default function EbookViewer() {
             .eq("user_id", user.id)
             .eq("ebook_id", id)
             .maybeSingle(),
+          (supabase.from as any)("subscriptions")
+            .select("plan, status")
+            .eq("user_id", user.id)
+            .eq("status", "active")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
         ]);
 
         if (ebookRes.error || !ebookRes.data) {
           navigate("/dashboard");
           return;
         }
+
+        const plan = subRes.data?.plan ?? null;
+        if (!plan) {
+          setHasAccess(false);
+          setEbook(ebookRes.data);
+          setLoading(false);
+          return;
+        }
+        setHasAccess(true);
 
         setEbook(ebookRes.data);
 
@@ -161,6 +179,22 @@ export default function EbookViewer() {
 
   if (!ebook) {
     return null;
+  }
+
+  if (hasAccess === false) {
+    return (
+      <Layout showFooter={false}>
+        <div className="py-8 px-4">
+          <Button variant="ghost" size="sm" className="mb-4" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+          </Button>
+          <Paywall
+            title="Livro exclusivo para assinantes"
+            description="Assine um plano para acessar este e todos os outros livros eletrônicos da Escola Moringa."
+          />
+        </div>
+      </Layout>
+    );
   }
 
   const viewerUrl = signedUrl

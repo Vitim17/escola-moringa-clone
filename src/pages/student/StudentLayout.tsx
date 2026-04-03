@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link, Outlet, useLocation } from "react-router-dom";
+import { useNavigate, Link, Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -46,6 +46,17 @@ const menuItems = [
 ];
 
 const storeItem = { icon: ShoppingBag, label: "Loja Agromoringa", path: "/dashboard/loja" };
+
+export type SubscriptionPlan = "basic" | "vip" | null;
+
+export interface StudentOutletContext {
+  activePlan: SubscriptionPlan;
+  planLoading: boolean;
+}
+
+export function useStudentContext() {
+  return useOutletContext<StudentOutletContext>();
+}
 
 interface UserStats {
   videosWatched: number;
@@ -502,7 +513,7 @@ export default function StudentLayout() {
 
         {/* Page Content */}
         <main className="flex-1 p-4 md:p-6 overflow-auto">
-          <Outlet />
+          <Outlet context={{ activePlan: activePlan === "loading" ? null : activePlan, planLoading: activePlan === "loading" } satisfies StudentOutletContext} />
         </main>
       </div>
     </div>

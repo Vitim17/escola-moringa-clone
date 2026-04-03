@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useStudentContext } from "./StudentLayout";
+import { Paywall } from "@/components/Paywall";
 import { AdBanner } from "@/components/advertisements/AdBanner";
 import { PdfThumbnail } from "@/components/PdfThumbnail";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +46,7 @@ export default function StudentEbooks() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
+  const { activePlan, planLoading } = useStudentContext();
   const [ebooks, setEbooks] = useState<Ebook[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,13 +94,17 @@ export default function StudentEbooks() {
 
   const transition = reducedMotion ? { duration: 0.01 } : { duration: motionConfig.duration.normal, ease: motionConfig.easeOut };
 
-  if (loading) {
+  if (loading || planLoading) {
     return (
       <div className="space-y-6">
         <div className="h-12 bg-muted rounded-xl w-64 animate-pulse" />
         <SkeletonCardGrid count={6} />
       </div>
     );
+  }
+
+  if (!activePlan) {
+    return <Paywall title="Acesse os livros eletrônicos" description="Assine um plano para ter acesso a toda a biblioteca de livros e materiais da Escola Moringa." />;
   }
 
   return (

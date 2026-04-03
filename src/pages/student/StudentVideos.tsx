@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useStudentContext } from "./StudentLayout";
+import { Paywall } from "@/components/Paywall";
 import { AdBanner } from "@/components/advertisements/AdBanner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,7 @@ export default function StudentVideos() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
+  const { activePlan, planLoading } = useStudentContext();
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,13 +145,17 @@ export default function StudentVideos() {
 
   const transition = reducedMotion ? { duration: 0.01 } : { duration: motionConfig.duration.normal, ease: motionConfig.easeOut };
 
-  if (loading) {
+  if (loading || planLoading) {
     return (
       <div className="space-y-6">
         <div className="h-12 bg-muted rounded-xl w-64 animate-pulse" />
         <SkeletonCardGrid count={6} />
       </div>
     );
+  }
+
+  if (!activePlan) {
+    return <Paywall title="Acesse os vídeos do curso" description="Assine um plano para assistir a todos os vídeos e aulas da Escola Moringa." />;
   }
 
   return (

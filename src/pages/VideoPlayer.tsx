@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { Paywall } from "@/components/Paywall";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -67,6 +68,7 @@ export default function VideoPlayer() {
   const [volume, setVolume] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [stickyMini, setStickyMini] = useState(false);
+  const [hasAccess, setHasAccess] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const saveProgressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -107,7 +109,7 @@ export default function VideoPlayer() {
     const fetchVideo = async () => {
       if (!id || !user) return;
       try {
-        const [videoRes, progressRes] = await Promise.all([
+        const [videoRes, progressRes, subRes, profPurchaseRes] = await Promise.all([
           supabase
             .from("videos")
             .select("*")
@@ -120,12 +122,39 @@ export default function VideoPlayer() {
             .eq("user_id", user.id)
             .eq("video_id", id)
             .maybeSingle(),
+          (supabase.from as any)("subscriptions")
+            .select("plan, status")
+            .eq("user_id", user.id)
+            .eq("status", "active")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          (supabase.from as any)("professional_purchases")
+            .select("video_id")
+            .eq("user_id", user.id)
+            .eq("video_id", id)
+            .eq("status", "paid")
+            .maybeSingle(),
         ]);
 
         if (videoRes.error || !videoRes.data) {
           navigate("/dashboard");
           return;
         }
+
+        const plan = subRes.data?.plan ?? null;
+        const isProfPurchased = !!profPurchaseRes.data;
+        const hasSub = plan === "basic" || plan === "vip";
+        const isVip = plan === "vip";
+
+        if (!hasSub && !isProfPurchased) {
+          setHasAccess(false);
+          setVideo(videoRes.data);
+          setLoading(false);
+          return;
+        }
+
+        setHasAccess(true);
         setVideo(videoRes.data);
 
         let initialPosition = 0;
@@ -363,6 +392,22 @@ export default function VideoPlayer() {
   }
 
   if (!video) return null;
+
+  if (hasAccess === false) {
+    return (
+      <Layout showFooter={false}>
+        <div className="py-8 px-4">
+          <Button variant="ghost" size="sm" className="mb-4" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+          </Button>
+          <Paywall
+            title="Vídeo exclusivo para assinantes"
+            description="Assine um plano para assistir a este conteúdo e todos os outros da Escola Moringa."
+          />
+        </div>
+      </Layout>
+    );
+  }
 
   const isEmbedUrl =
     video.video_url.includes("youtube") ||

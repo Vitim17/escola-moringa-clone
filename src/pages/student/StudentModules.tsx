@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useStudentContext } from "./StudentLayout";
+import { Paywall } from "@/components/Paywall";
 import { AdBanner } from "@/components/advertisements/AdBanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,7 @@ interface UserProgress {
 export default function StudentModules() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { activePlan, planLoading } = useStudentContext();
   const [modules, setModules] = useState<Module[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [ebooks, setEbooks] = useState<Ebook[]>([]);
@@ -152,7 +155,7 @@ export default function StudentModules() {
     };
   };
 
-  if (loading) {
+  if (loading || planLoading) {
     return (
       <div className="space-y-6">
         <div className="h-12 bg-muted rounded-xl w-64 animate-pulse" />
@@ -163,6 +166,10 @@ export default function StudentModules() {
         </div>
       </div>
     );
+  }
+
+  if (!activePlan) {
+    return <Paywall title="Acesse os cursos completos" description="Assine um plano para ter acesso a todos os módulos, vídeos e livros eletrônicos da Escola Moringa." />;
   }
 
   return (
