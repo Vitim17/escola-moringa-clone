@@ -16,10 +16,10 @@ export function Paywall({
   const { user } = useAuth();
 
   const basicLink = user
-    ? `https://pay.cakto.com.br/34a972k?email=${encodeURIComponent(user.email ?? "")}`
+    ? `https://pay.cakto.com.br/33pyxkf_823679?email=${encodeURIComponent(user.email ?? "")}`
     : "/auth?mode=signup";
   const vipLink = user
-    ? `https://pay.cakto.com.br/r8obdri?email=${encodeURIComponent(user.email ?? "")}`
+    ? `https://pay.cakto.com.br/3eu5prs_834707?email=${encodeURIComponent(user.email ?? "")}`
     : "/auth?mode=signup";
 
   return (
