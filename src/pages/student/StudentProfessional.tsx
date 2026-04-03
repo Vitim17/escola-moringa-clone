@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { useStudentContext } from "./StudentLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -89,8 +88,6 @@ const caktoLinks: Record<string, string> = {
 
 export default function StudentProfessional() {
   const { user } = useAuth();
-  const { activePlan } = useStudentContext();
-  const isVip = activePlan === "vip";
   const [categories, setCategories] = useState<Category[]>([]);
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
@@ -288,7 +285,7 @@ export default function StudentProfessional() {
                       const isPlaying = activeVideo?.id === video.id;
                       const isPurchased = purchasedVideoIds.has(video.id);
                       const payLink = caktoLinks[video.id];
-                      const canWatch = isVip || isPurchased;
+                      const canWatch = isPurchased;
 
                       return (
                       <div
@@ -327,11 +324,7 @@ export default function StudentProfessional() {
                           </span>
                         </div>
                         <div className="flex-shrink-0">
-                          {isVip ? (
-                            <Badge className="bg-amber-500/10 text-amber-700 border-amber-500/20 text-xs">
-                              <CheckCircle2 className="h-3 w-3 mr-1" /> VIP
-                            </Badge>
-                          ) : isPurchased ? (
+                          {isPurchased ? (
                             <Badge className="bg-green-500/10 text-green-700 border-green-500/20 text-xs">
                               <CheckCircle2 className="h-3 w-3 mr-1" /> Adquirido
                             </Badge>
