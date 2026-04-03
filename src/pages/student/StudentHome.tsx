@@ -208,7 +208,7 @@ export default function StudentHome() {
               )}
               <Button asChild variant="outline" size="lg" className="border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10 min-h-[44px]">
                 <Link to={firstInProgressVideo ? "/dashboard/videos" : "/dashboard/ebooks"}>
-                  {firstInProgressVideo ? "Explorar cursos" : "Ver Ebooks"}
+                  {firstInProgressVideo ? "Explorar cursos" : "Ver livros"}
                 </Link>
               </Button>
             </div>
@@ -226,7 +226,7 @@ export default function StudentHome() {
               />
               <StatCard
                 icon={<BookOpen className="h-5 w-5" aria-hidden />}
-                label="Ebooks lidos"
+                label="Livros lidos"
                 value={hasAnyContent ? `${stats.readEbooks}/${stats.totalEbooks}` : "—"}
                 progressPercent={hasAnyContent ? ebookProgressPercent : null}
                 progressBarClassName="bg-primary-foreground/80"
@@ -389,8 +389,8 @@ export default function StudentHome() {
                 {recentEbooks.length === 0 ? (
                   <EmptyState
                     icon={<BookOpen className="h-7 w-7 text-muted-foreground" />}
-                    title="Nenhum ebook ainda"
-                    description="Explore a biblioteca de ebooks quando estiverem disponíveis."
+                    title="Nenhum livro ainda"
+                    description="Explore a biblioteca de livros quando estiverem disponíveis."
                     primaryAction={{ label: "Ver cursos", to: "/dashboard/videos" }}
                     secondaryAction={{ label: "Ir para comunidade", to: "/dashboard/comunidade" }}
                     className="mt-4"
@@ -402,7 +402,7 @@ export default function StudentHome() {
                         key={ebook.id}
                         to={`/ebook/${ebook.id}`}
                         className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors group focus-ring min-h-[44px]"
-                        aria-label={`Abrir ebook: ${ebook.title}`}
+                        aria-label={`Abrir livro: ${ebook.title}`}
                       >
                         <div className="w-10 h-13 rounded-lg bg-primary/10 overflow-hidden flex-shrink-0 flex items-center justify-center">
                           {ebook.cover_image ? (

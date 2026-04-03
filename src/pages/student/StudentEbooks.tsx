@@ -112,11 +112,11 @@ export default function StudentEbooks() {
         <div className="flex flex-col gap-4">
           <div>
             <h2 className="font-heading text-xl font-bold text-foreground mb-1">
-              Biblioteca de Ebooks
+              Biblioteca de Livros Eletrônicos
             </h2>
             <p className="text-sm text-muted-foreground">
               {filteredEbooks.length}{" "}
-              {filteredEbooks.length === 1 ? "ebook disponível" : "ebooks disponíveis"}
+              {filteredEbooks.length === 1 ? "livro disponível" : "livros disponíveis"}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
@@ -126,11 +126,11 @@ export default function StudentEbooks() {
                 aria-hidden
               />
               <Input
-                placeholder="Buscar ebooks..."
+                placeholder="Buscar livros..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 min-h-[40px]"
-                aria-label="Buscar ebooks"
+                aria-label="Buscar livros"
               />
             </div>
             <div className="flex border border-border rounded-lg overflow-hidden">
@@ -194,11 +194,11 @@ export default function StudentEbooks() {
         {filteredEbooks.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-7 w-7 text-muted-foreground" />}
-            title="Nenhum ebook encontrado"
+            title="Nenhum livro encontrado"
             description={
               searchTerm
                 ? "Tente buscar com outros termos ou limpe o filtro."
-                : "Não há ebooks disponíveis no momento. Explore os cursos ou participe da comunidade."
+                : "Não há livros disponíveis no momento. Explore os cursos ou participe da comunidade."
             }
             primaryAction={
               searchTerm

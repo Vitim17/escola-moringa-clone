@@ -400,7 +400,7 @@ export default function Auth() {
             </div>
             <div className="bg-primary-foreground/10 rounded-lg p-4">
               <div className="font-heading text-2xl font-bold">50+</div>
-              <div className="opacity-80">Ebooks</div>
+              <div className="opacity-80">Livros</div>
             </div>
             <div className="bg-primary-foreground/10 rounded-lg p-4">
               <div className="font-heading text-2xl font-bold">1000+</div>

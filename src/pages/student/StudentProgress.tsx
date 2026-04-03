@@ -163,7 +163,7 @@ export default function StudentProgress() {
     {
       id: "first-ebook",
       title: "Leitor Iniciante",
-      description: "Leia seu primeiro Ebook",
+      description: "Leia seu primeiro livro",
       icon: BookOpen,
       unlocked: stats.readEbooks >= 1,
       progress: Math.min(stats.readEbooks, 1),
@@ -172,7 +172,7 @@ export default function StudentProgress() {
     {
       id: "ebook-5",
       title: "Ávido Leitor",
-      description: "Leia 5 Ebooks",
+      description: "Leia 5 livros",
       icon: Award,
       unlocked: stats.readEbooks >= 5,
       progress: Math.min(stats.readEbooks, 5),
@@ -323,7 +323,7 @@ export default function StudentProgress() {
           },
           {
             icon: BookOpen,
-            label: "Ebooks lidos",
+            label: "Livros lidos",
             value: `${stats.readEbooks}/${stats.totalEbooks}`,
             pct: stats.totalEbooks > 0 ? (stats.readEbooks / stats.totalEbooks) * 100 : 0,
             hasBar: true,
@@ -429,7 +429,7 @@ export default function StudentProgress() {
               <div className="text-center py-12 px-4 rounded-xl bg-muted/30" role="status" aria-label="Nenhuma atividade ainda">
                 <Calendar className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden />
                 <p className="text-sm font-medium text-muted-foreground">Nenhuma atividade ainda</p>
-                <p className="text-xs text-muted-foreground mt-1">Comece assistindo vídeos ou lendo Ebooks</p>
+                <p className="text-xs text-muted-foreground mt-1">Comece assistindo vídeos ou lendo livros</p>
                 <Button asChild variant="outline" size="sm" className="mt-4 min-h-[40px]">
                   <Link to="/dashboard/videos">Explorar cursos</Link>
                 </Button>

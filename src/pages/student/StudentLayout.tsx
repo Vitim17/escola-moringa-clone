@@ -37,7 +37,7 @@ import logoImg from "@/assets/Icone_da_empresa-removebg-preview.png";
 
 const menuItems = [
   { icon: Home, label: "Início", path: "/dashboard" },
-  { icon: BookOpen, label: "Ebooks", path: "/dashboard/ebooks" },
+  { icon: BookOpen, label: "Livros eletrônicos", path: "/dashboard/ebooks" },
   { icon: Play, label: "Cursos", path: "/dashboard/videos" },
   { icon: Briefcase, label: "Profissionalizantes", path: "/dashboard/profissionalizantes" },
   { icon: Trophy, label: "Meu Progresso", path: "/dashboard/progresso" },
@@ -395,7 +395,7 @@ export default function StudentLayout() {
                     {userStats.ebooksRead}
                     <span className="text-sidebar-foreground/50 font-normal">/{userStats.totalEbooks}</span>
                   </div>
-                  <div className="text-xs text-sidebar-foreground/60">Ebooks lidos</div>
+                  <div className="text-xs text-sidebar-foreground/60">Livros lidos</div>
                 </div>
               </div>
             </div>

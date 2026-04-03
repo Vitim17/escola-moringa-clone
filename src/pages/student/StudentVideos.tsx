@@ -251,7 +251,7 @@ export default function StudentVideos() {
             primaryAction={
               searchTerm
                 ? { label: "Limpar busca", onClick: () => setSearchTerm("") }
-                : { label: "Ver ebooks", to: "/dashboard/ebooks" }
+                : { label: "Ver livros", to: "/dashboard/ebooks" }
             }
             secondaryAction={
               searchTerm ? undefined : { label: "Ir para comunidade", to: "/dashboard/comunidade" }

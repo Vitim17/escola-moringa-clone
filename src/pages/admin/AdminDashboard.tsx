@@ -343,7 +343,7 @@ export default function AdminDashboard() {
                         <Area
                           type="monotone"
                           dataKey="ebooks"
-                          name="Ebooks lidos"
+                          name="Livros lidos"
                           stroke="#6ee7b7"
                           strokeWidth={2}
                           fill="url(#gradEbooks)"

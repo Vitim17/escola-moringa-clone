@@ -297,7 +297,7 @@ export default function StudentModules() {
                             <div className="flex items-center gap-4 text-xs text-muted-foreground">
                               <span className="flex items-center gap-1">
                                 <BookOpen className="h-3.5 w-3.5" />
-                                {content.ebooks.length} ebooks
+                                {content.ebooks.length} livros
                               </span>
                               <span className="flex items-center gap-1">
                                 <Play className="h-3.5 w-3.5" />
@@ -367,7 +367,7 @@ export default function StudentModules() {
                                         <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
                                           {ebook.title}
                                         </p>
-                                        <p className="text-xs text-muted-foreground">Ebook (PDF)</p>
+                                        <p className="text-xs text-muted-foreground">Livro (PDF)</p>
                                       </div>
                                       {userProgress.ebookIds.includes(ebook.id) && (
                                         <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />

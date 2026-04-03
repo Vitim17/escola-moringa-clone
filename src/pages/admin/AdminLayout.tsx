@@ -21,7 +21,7 @@ const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/admin" },
   { icon: Users, label: "Usuários", path: "/admin/users" },
   { icon: GraduationCap, label: "Solicitações de tutor", path: "/admin/tutor-requests" },
-  { icon: BookOpen, label: "Ebooks", path: "/admin/ebooks" },
+  { icon: BookOpen, label: "Livros eletrônicos", path: "/admin/ebooks" },
   { icon: Play, label: "Vídeos", path: "/admin/videos" },
   { icon: Layers, label: "Módulos / Cursos", path: "/admin/modules" },
   { icon: Megaphone, label: "Propagandas", path: "/admin/ads" },

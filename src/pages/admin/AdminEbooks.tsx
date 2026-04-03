@@ -66,7 +66,7 @@ export default function AdminEbooks() {
       console.error("Error fetching ebooks:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar os ebooks.",
+        description: "Não foi possível carregar os livros.",
         variant: "destructive",
       });
     } finally {
@@ -131,7 +131,7 @@ export default function AdminEbooks() {
 
         if (error) throw error;
 
-        toast({ title: "Ebook atualizado com sucesso!" });
+        toast({ title: "Livro atualizado com sucesso!" });
       } else {
         const { error } = await supabase.from("ebooks").insert({
           title: formData.title,
@@ -143,7 +143,7 @@ export default function AdminEbooks() {
 
         if (error) throw error;
 
-        toast({ title: "Ebook criado com sucesso!" });
+        toast({ title: "Livro criado com sucesso!" });
       }
 
       setDialogOpen(false);
@@ -153,14 +153,14 @@ export default function AdminEbooks() {
       console.error("Error saving ebook:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível salvar o ebook.",
+        description: "Não foi possível salvar o livro.",
         variant: "destructive",
       });
     }
   };
 
   const handleDelete = async (ebook: Ebook) => {
-    if (!confirm("Tem certeza que deseja excluir este ebook?")) return;
+    if (!confirm("Tem certeza que deseja excluir este livro?")) return;
 
     try {
       // Deletar arquivo do Storage
@@ -181,13 +181,13 @@ export default function AdminEbooks() {
 
       if (error) throw error;
 
-      toast({ title: "Ebook excluído com sucesso!" });
+      toast({ title: "Livro excluído com sucesso!" });
       fetchEbooks();
     } catch (error) {
       console.error("Error deleting ebook:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível excluir o ebook.",
+        description: "Não foi possível excluir o livro.",
         variant: "destructive",
       });
     }
@@ -226,21 +226,21 @@ export default function AdminEbooks() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Ebooks</h2>
-          <p className="text-muted-foreground">Gerencie os ebooks/PDFs da plataforma</p>
+          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Livros Eletrônicos</h2>
+          <p className="text-muted-foreground">Gerencie os livros/PDFs da plataforma</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={resetForm}>
               <Plus className="h-4 w-4 mr-2" />
-              Novo Ebook
+              Novo Livro
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editingEbook ? "Editar Ebook" : "Novo Ebook"}</DialogTitle>
+              <DialogTitle>{editingEbook ? "Editar Livro" : "Novo Livro"}</DialogTitle>
               <DialogDescription>
-                {editingEbook ? "Edite as informações do ebook" : "Preencha as informações para criar um novo ebook"}
+                {editingEbook ? "Edite as informações do livro" : "Preencha as informações para criar um novo livro"}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">

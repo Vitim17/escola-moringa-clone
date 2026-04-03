@@ -187,7 +187,7 @@ export default function EbookViewer() {
                 <h1 className="font-heading font-bold text-lg text-foreground">
                   {ebook.title}
                 </h1>
-                <p className="text-sm text-muted-foreground">Ebook</p>
+                <p className="text-sm text-muted-foreground">Livro eletrônico</p>
               </div>
             </div>
           </div>

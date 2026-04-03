@@ -234,7 +234,7 @@ export default function StudentEnrollment() {
           <CardContent className="p-4 text-center">
             <BookOpen className="h-5 w-5 text-purple-600 mx-auto mb-2" />
             <p className="text-2xl font-bold text-foreground">{ebooksRead}<span className="text-sm font-normal text-muted-foreground">/{totalEbooks}</span></p>
-            <p className="text-xs text-muted-foreground">Ebooks lidos</p>
+            <p className="text-xs text-muted-foreground">Livros lidos</p>
           </CardContent>
         </Card>
         <Card>
