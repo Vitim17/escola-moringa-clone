@@ -36,6 +36,7 @@ import {
   UserCircle,
   Send,
   Check,
+  CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -58,6 +59,9 @@ export default function StudentEnrollment() {
   const [ebooksRead, setEbooksRead] = useState(0);
   const [totalEbooks, setTotalEbooks] = useState(0);
 
+  // Plano / assinatura
+  const [subscription, setSubscription] = useState<{ plan: string; status: string; expires_at: string | null } | null>(null);
+
   // Dados editáveis do perfil
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
@@ -77,13 +81,14 @@ export default function StudentEnrollment() {
     const fetchAll = async () => {
       if (!user) return;
       try {
-        const [profileRes, roleRes, loginDaysRes, accessRes, vCount, eCount] = await Promise.all([
+        const [profileRes, roleRes, loginDaysRes, accessRes, vCount, eCount, subRes] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).single(),
           supabase.from("user_roles").select("role").eq("user_id", user.id).single(),
           supabase.from("user_login_days").select("login_date").eq("user_id", user.id).order("login_date", { ascending: false }),
           supabase.from("user_content_access").select("video_id, ebook_id, completed").eq("user_id", user.id).eq("completed", true),
           supabase.from("videos").select("id", { count: "exact", head: true }).eq("is_active", true),
           supabase.from("ebooks").select("id", { count: "exact", head: true }).eq("is_active", true),
+          supabase.from("subscriptions" as any).select("plan, status, expires_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         ]);
 
         const p = profileRes.data;
@@ -93,13 +98,14 @@ export default function StudentEnrollment() {
           setInitialFullName(name);
           setBio((p.bio as string) ?? "");
           setInitialBio((p.bio as string) ?? "");
-          setAvatarUrl(p.avatar_url ?? null);
-          setIsActive(p.is_active ?? true);
+          setAvatarUrl((p as any).avatar_url ?? null);
+          setIsActive((p as any).is_active ?? true);
           setCreatedAt(p.created_at ?? user.created_at ?? "");
           setCommunityRole((p.community_role as "aluno" | "tutor") ?? "aluno");
           setTutorRequestStatus((p.tutor_request_status as TutorRequestStatus) ?? "none");
         }
 
+        if (subRes.data) setSubscription(subRes.data as any);
         setRole(roleRes.data?.role ?? "student");
         const logins = loginDaysRes.data ?? [];
         setTotalLoginDays(logins.length);
@@ -217,6 +223,47 @@ export default function StudentEnrollment() {
                 <span className="flex items-center gap-2"><Calendar className="h-4 w-4 flex-shrink-0" />Desde {formattedDate} ({tempoMatricula})</span>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ===== PLANO ATIVO ===== */}
+      <Card className={subscription?.status === "active" ? "border-primary/30 bg-primary/5" : "border-amber-500/30 bg-amber-500/5"}>
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${subscription?.status === "active" ? "bg-primary/10" : "bg-amber-500/10"}`}>
+                <CreditCard className={`h-5 w-5 ${subscription?.status === "active" ? "text-primary" : "text-amber-600"}`} />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Plano atual</p>
+                {subscription ? (
+                  <>
+                    <p className="font-semibold text-foreground">
+                      {subscription.plan === "vip" ? "Plano VIP" : "Plano Básico"}
+                      {" — "}
+                      <span className={subscription.status === "active" ? "text-green-700" : "text-amber-600"}>
+                        {subscription.status === "active" ? "Ativo" : subscription.status === "pending" ? "Pendente" : subscription.status === "expired" ? "Expirado" : "Cancelado"}
+                      </span>
+                    </p>
+                    {subscription.expires_at && (
+                      <p className="text-xs text-muted-foreground">
+                        Válido até {new Date(subscription.expires_at).toLocaleDateString("pt-BR")}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="font-semibold text-amber-600">Nenhum plano ativo</p>
+                )}
+              </div>
+            </div>
+            {!subscription && (
+              <Button asChild size="sm" variant="outline">
+                <a href="https://pay.cakto.com.br/34a972k" target="_blank" rel="noopener noreferrer">
+                  Assinar agora
+                </a>
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>

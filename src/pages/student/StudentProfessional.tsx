@@ -13,11 +13,13 @@ import {
   Lock,
   Play,
   X,
+  Tag,
+  ShoppingCart,
   Clock,
   CheckCircle2,
   ChevronDown,
-  ShoppingCart,
 } from "lucide-react";
+
 
 interface Category {
   id: string;
@@ -64,6 +66,12 @@ const categoryMeta: Record<string, { icon: typeof Leaf; color: string; bgColor: 
   },
 };
 
+const caktoLinks: Record<string, string> = {
+  "8a2b73d3-cdc0-45d2-9742-d99ac229f8b0": "https://pay.cakto.com.br/365iswb_834500",
+  "ec7388f9-a9d9-47db-83dc-eb8abb4adad6": "https://pay.cakto.com.br/ok6nyq5_834509",
+  "96d70a0c-48e0-4a88-ac34-1b4767fa2357": "https://pay.cakto.com.br/sn7kzxj_834514",
+};
+
 const comingSoonCourse = {
   title: "Negócios com Moringa",
   description:
@@ -78,12 +86,6 @@ const comingSoonCourse = {
     "Precificação e margem de lucro",
     "Exportação e mercado internacional",
   ],
-};
-
-const caktoLinks: Record<string, string> = {
-  "8a2b73d3-cdc0-45d2-9742-d99ac229f8b0": "https://pay.cakto.com.br/365iswb_834500",
-  "ec7388f9-a9d9-47db-83dc-eb8abb4adad6": "https://pay.cakto.com.br/ok6nyq5_834509",
-  "96d70a0c-48e0-4a88-ac34-1b4767fa2357": "https://pay.cakto.com.br/sn7kzxj_834514",
 };
 
 export default function StudentProfessional() {
@@ -115,21 +117,17 @@ export default function StudentProfessional() {
         const [catRes, vidRes, purchasesRes] = await Promise.all([
           supabase.from("categories").select("*").eq("module_id", mod.id).eq("is_active", true).order("display_order"),
           supabase.from("videos").select("*").eq("is_active", true).order("display_order"),
-          (supabase.from as any)("professional_purchases")
-            .select("video_id")
-            .eq("user_id", user.id)
-            .eq("status", "paid"),
+          supabase.from("professional_purchases" as any).select("video_id").eq("user_id", user.id).eq("status", "paid"),
         ]);
 
         const cats = catRes.data ?? [];
         setCategories(cats);
+        setPurchasedVideoIds(
+          new Set((purchasesRes.data ?? []).map((p: { video_id: string }) => p.video_id))
+        );
 
         const catIds = cats.map((c) => c.id);
         setVideos((vidRes.data ?? []).filter((v) => v.category_id && catIds.includes(v.category_id)));
-
-        if (purchasesRes.data) {
-          setPurchasedVideoIds(new Set((purchasesRes.data as any[]).map((p: any) => p.video_id)));
-        }
       } catch (err) {
         console.error("Erro ao buscar cursos profissionalizantes:", err);
       } finally {
@@ -248,12 +246,12 @@ export default function StudentProfessional() {
                     </p>
                   )}
 
-                  {meta.topics && meta.topics.length > 0 && (
+                  {(meta as any).topics && (meta as any).topics.length > 0 && (
                     <div className="space-y-2 mb-5">
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                         O que você vai aprender
                       </p>
-                      {meta.topics.map((topic) => (
+                      {(meta as any).topics.map((topic: string) => (
                         <div key={topic} className="flex items-start gap-2">
                           <GraduationCap className="h-3.5 w-3.5 text-primary mt-0.5 flex-shrink-0" />
                           <span className="text-sm text-foreground">{topic}</span>
@@ -285,22 +283,18 @@ export default function StudentProfessional() {
                       const isPlaying = activeVideo?.id === video.id;
                       const isPurchased = purchasedVideoIds.has(video.id);
                       const payLink = caktoLinks[video.id];
-                      const canWatch = isPurchased;
-
                       return (
                       <div
                         key={video.id}
                         onClick={() => {
-                          if (canWatch) {
+                          if (isPurchased) {
                             setActiveVideo(video);
                             setTimeout(() => playerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
                           }
                         }}
                         className={`flex items-center gap-3 p-3 rounded-lg transition-colors group ${
-                          canWatch ? "cursor-pointer" : "cursor-default"
-                        } ${
-                          isPlaying ? "bg-primary/10 ring-1 ring-primary" : canWatch ? "bg-card hover:bg-muted" : "bg-card"
-                        }`}
+                          isPurchased ? "cursor-pointer" : "cursor-default opacity-80"
+                        } ${isPlaying ? "bg-primary/10 ring-1 ring-primary" : isPurchased ? "bg-card hover:bg-muted" : "bg-card"}`}
                       >
                         <div className="w-14 h-10 rounded bg-blue-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {video.thumbnail ? (
@@ -313,35 +307,49 @@ export default function StudentProfessional() {
                           <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
                             {video.title}
                           </p>
-                          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                            {video.duration_minutes && (
-                              <span className="flex items-center gap-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {video.duration_minutes != null && (
+                              <span className="flex items-center gap-1 text-xs text-muted-foreground">
                                 <Clock className="h-3 w-3" />
                                 {video.duration_minutes} min
                               </span>
                             )}
-                            <span className="font-semibold text-primary">R$ 37,00</span>
-                          </span>
+                            {!isPurchased && (
+                              <span className="flex items-center gap-1 text-xs font-semibold text-amber-600">
+                                <Tag className="h-3 w-3" /> R$37
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex-shrink-0">
+                        <div className="flex items-center gap-2 flex-shrink-0">
                           {isPurchased ? (
                             <Badge className="bg-green-500/10 text-green-700 border-green-500/20 text-xs">
                               <CheckCircle2 className="h-3 w-3 mr-1" /> Adquirido
                             </Badge>
                           ) : payLink ? (
-                            <Button asChild size="sm" variant="outline">
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs gap-1 border-amber-500/30 text-amber-700 hover:bg-amber-500/10"
+                            >
                               <a
                                 href={`${payLink}?email=${encodeURIComponent(user?.email ?? "")}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <ShoppingCart className="h-3 w-3 mr-1" /> Comprar
+                                <ShoppingCart className="h-3 w-3" /> Comprar
                               </a>
                             </Button>
                           ) : (
-                            <Button size="sm" variant="outline" disabled>
-                              <Lock className="h-3 w-3 mr-1" /> Em breve
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs gap-1 border-amber-500/30 text-amber-700 hover:bg-amber-500/10"
+                              disabled
+                            >
+                              <ShoppingCart className="h-3 w-3" /> Em breve
                             </Button>
                           )}
                         </div>

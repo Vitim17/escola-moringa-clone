@@ -57,10 +57,13 @@ const comparisonRows = [
 ];
 
 type LandingPricingProps = {
-  ctaLink: string;
+  /** Básico: signup interno ou checkout Cakto (URL absoluta) quando logado */
+  basicHref: string;
+  /** VIP: signup interno ou checkout Cakto (URL absoluta) quando logado */
+  vipHref: string;
 };
 
-export function LandingPricing({ ctaLink }: LandingPricingProps) {
+export function LandingPricing({ basicHref, vipHref }: LandingPricingProps) {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
@@ -137,7 +140,13 @@ export function LandingPricing({ ctaLink }: LandingPricingProps) {
           </ul>
 
           <Button asChild variant="outline" size="lg" className="mt-8 w-full border-2 border-border min-h-12">
-            <Link to={ctaLink}>Assinar Básico — R$37/mês</Link>
+            {basicHref.startsWith("http") ? (
+              <a href={basicHref} target="_blank" rel="noopener noreferrer">
+                Assinar Básico — R$37/mês
+              </a>
+            ) : (
+              <Link to={basicHref}>Assinar Básico — R$37/mês</Link>
+            )}
           </Button>
         </div>
 
@@ -187,10 +196,17 @@ export function LandingPricing({ ctaLink }: LandingPricingProps) {
             size="lg"
             className="relative z-[1] mt-8 w-full min-h-[52px] py-5 text-base font-bold shadow-[0_18px_40px_-12px_hsl(32_72%_28%_/_0.5)]"
           >
-            <Link to={ctaLink}>
-              Assinar VIP — R$97/mês
-              <ArrowRight className="h-5 w-5" aria-hidden />
-            </Link>
+            {vipHref.startsWith("http") ? (
+              <a href={vipHref} target="_blank" rel="noopener noreferrer">
+                Assinar VIP — R$97/mês
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </a>
+            ) : (
+              <Link to={vipHref}>
+                Assinar VIP — R$97/mês
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </Link>
+            )}
           </Button>
         </div>
       </div>

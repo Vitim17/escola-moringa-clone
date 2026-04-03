@@ -185,6 +185,12 @@ const trustItems = [
 export default function Index() {
   const { user } = useAuth();
   const ctaLink = user ? "/dashboard" : "/auth?mode=signup";
+  const basicHref = user
+    ? `https://pay.cakto.com.br/34a972k?email=${encodeURIComponent(user.email ?? "")}`
+    : "/auth?mode=signup";
+  const vipHref = user
+    ? `https://pay.cakto.com.br/r8obdri?email=${encodeURIComponent(user.email ?? "")}`
+    : "/auth?mode=signup";
 
   return (
     <Layout>
@@ -363,7 +369,7 @@ export default function Index() {
         </SectionShell>
 
         <SectionShell id="planos" tone="light" innerClassName="py-14 sm:py-16 md:py-24">
-          <LandingPricing ctaLink={ctaLink} />
+          <LandingPricing basicHref={basicHref} vipHref={vipHref} />
         </SectionShell>
 
         <SectionShell id="faq" tone="muted" innerClassName="py-14 sm:py-16 md:py-24">
@@ -411,10 +417,17 @@ export default function Index() {
                 size="xl"
                 className="h-auto min-h-[52px] w-full px-8 font-bold shadow-[0_18px_40px_-12px_hsl(32_72%_28%_/_0.55)] sm:flex-1"
               >
-                <Link to={ctaLink}>
-                  Assinar VIP — R$97/mês
-                  <ArrowRight className="h-5 w-5" aria-hidden />
-                </Link>
+                {vipHref.startsWith("http") ? (
+                  <a href={vipHref} target="_blank" rel="noopener noreferrer">
+                    Assinar VIP — R$97/mês
+                    <ArrowRight className="h-5 w-5" aria-hidden />
+                  </a>
+                ) : (
+                  <Link to={vipHref}>
+                    Assinar VIP — R$97/mês
+                    <ArrowRight className="h-5 w-5" aria-hidden />
+                  </Link>
+                )}
               </Button>
               <Button
                 asChild
