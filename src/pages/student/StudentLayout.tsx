@@ -28,6 +28,8 @@ import {
   Briefcase,
   ShoppingBag,
   ClipboardList,
+  Crown,
+  AlertCircle,
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,6 +74,7 @@ export default function StudentLayout() {
     totalEbooks: 0,
     progressPercentage: 0,
   });
+  const [activePlan, setActivePlan] = useState<string | null | "loading">("loading");
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -88,6 +91,20 @@ export default function StudentLayout() {
       { user_id: user.id, login_date: localDate },
       { onConflict: "user_id,login_date" }
     );
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    (supabase.from as any)("subscriptions")
+      .select("plan, status")
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }: any) => {
+        setActivePlan(data ? (data as any).plan : null);
+      });
   }, [user]);
 
   useEffect(() => {
@@ -214,6 +231,55 @@ export default function StudentLayout() {
               )}
             </button>
           </div>
+
+          {/* Banner sem plano ativo */}
+          {activePlan === null && !sidebarCollapsed && (
+            <div className="mx-3 mt-3">
+              <div className="rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertCircle className="h-4 w-4 text-amber-600 flex-shrink-0" />
+                  <span className="text-xs font-semibold text-sidebar-foreground">Sem plano ativo</span>
+                </div>
+                <p className="text-[11px] text-sidebar-foreground/70 leading-relaxed mb-3">
+                  Assine um plano para acessar todos os cursos e conteúdos da escola.
+                </p>
+                <a
+                  href={user ? `https://pay.cakto.com.br/34a972k?email=${encodeURIComponent(user.email ?? "")}` : "/auth?mode=signup"}
+                  target={user ? "_blank" : undefined}
+                  rel={user ? "noopener noreferrer" : undefined}
+                  className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold py-2 hover:opacity-90 transition-opacity"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  Assinar agora
+                </a>
+              </div>
+            </div>
+          )}
+          {activePlan === null && sidebarCollapsed && (
+            <div className="flex justify-center mt-3">
+              <a
+                href={user ? `https://pay.cakto.com.br/34a972k?email=${encodeURIComponent(user.email ?? "")}` : "/auth?mode=signup"}
+                target={user ? "_blank" : undefined}
+                rel={user ? "noopener noreferrer" : undefined}
+                title="Assinar plano"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 hover:bg-amber-500/30 transition-colors"
+              >
+                <Crown className="h-5 w-5" />
+              </a>
+            </div>
+          )}
+
+          {/* Badge plano ativo */}
+          {activePlan && activePlan !== "loading" && !sidebarCollapsed && (
+            <div className="mx-3 mt-3">
+              <div className="rounded-xl bg-gradient-to-br from-green-500/15 to-emerald-500/15 border border-green-500/25 p-2.5 flex items-center gap-2">
+                <Crown className="h-4 w-4 text-green-600 flex-shrink-0" />
+                <span className="text-xs font-semibold text-sidebar-foreground">
+                  Plano {activePlan === "vip" ? "VIP" : "Básico"} ativo
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Navigation */}
           <nav className={`flex-1 overflow-y-auto pt-4 ${sidebarCollapsed ? "px-2 py-3 space-y-1" : "p-4 space-y-1"}`}>
