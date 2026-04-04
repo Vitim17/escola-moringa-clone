@@ -88,7 +88,7 @@ export default function StudentEnrollment() {
           supabase.from("user_content_access").select("video_id, ebook_id, completed").eq("user_id", user.id).eq("completed", true),
           supabase.from("videos").select("id", { count: "exact", head: true }).eq("is_active", true),
           supabase.from("ebooks").select("id", { count: "exact", head: true }).eq("is_active", true),
-          supabase.from("subscriptions" as any).select("plan, status, expires_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+          supabase.from("subscriptions").select("plan, status, expires_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         ]);
 
         const p = profileRes.data;
@@ -105,7 +105,7 @@ export default function StudentEnrollment() {
           setTutorRequestStatus((p.tutor_request_status as TutorRequestStatus) ?? "none");
         }
 
-        if (subRes.data) setSubscription(subRes.data as any);
+        if (subRes.data) setSubscription(subRes.data);
         setRole(roleRes.data?.role ?? "student");
         const logins = loginDaysRes.data ?? [];
         setTotalLoginDays(logins.length);

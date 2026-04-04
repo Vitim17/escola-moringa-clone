@@ -343,6 +343,51 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          plan: string
+          status: string
+          price: number
+          payment_link: string | null
+          cakto_transaction_id: string | null
+          starts_at: string | null
+          expires_at: string | null
+          email: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          plan?: string
+          status?: string
+          price?: number
+          payment_link?: string | null
+          cakto_transaction_id?: string | null
+          starts_at?: string | null
+          expires_at?: string | null
+          email?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          plan?: string
+          status?: string
+          price?: number
+          payment_link?: string | null
+          cakto_transaction_id?: string | null
+          starts_at?: string | null
+          expires_at?: string | null
+          email?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           bio: string | null
