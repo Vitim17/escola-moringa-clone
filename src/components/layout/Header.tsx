@@ -1,8 +1,8 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { LogOut, LayoutDashboard, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import logoImg from "@/assets/Icone_da_empresa_preto-removebg-preview.png";
 
 const landingNavClass =
@@ -11,12 +11,141 @@ const landingNavClass =
 export function Header() {
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const isLanding = location.pathname === "/";
+
+  useEffect(() => {
+    if (!isLanding) return;
+    const handleScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [isLanding]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
+
+  if (isLanding) {
+    return (
+      <header
+        className={`fixed left-0 top-0 z-50 w-full transition-all duration-400 ${
+          scrolled
+            ? "bg-[#0f2d1a]/95 py-3 shadow-md backdrop-blur-md"
+            : "bg-transparent py-5"
+        }`}
+      >
+        <div className="container mx-auto flex max-w-[1200px] items-center justify-between px-5">
+          <a href="#" className="flex items-center gap-2 text-white no-underline">
+            <i className="fa-solid fa-leaf text-[#c8a84b]" />
+            <span className="font-heading text-xl font-bold">Escola Moringa</span>
+          </a>
+
+          <nav className="hidden items-center gap-6 md:flex">
+            <a
+              href="#about"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+            >
+              O que é
+            </a>
+            <a
+              href="#for-whom"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+            >
+              Para quem
+            </a>
+            <a
+              href="#plans"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+            >
+              Planos
+            </a>
+            <a
+              href="#faq"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+            >
+              FAQ
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <Link
+              to="/auth"
+              className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
+            >
+              Entrar
+            </Link>
+            <a
+              href="#plans"
+              className="hidden rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-sm font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-md sm:inline-flex"
+            >
+              Assinar Agora
+            </a>
+            <button
+              type="button"
+              className="text-2xl text-white md:hidden"
+              aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            >
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="border-t border-white/10 bg-[#0f2d1a]/95 px-5 py-4 backdrop-blur-md md:hidden">
+            <nav className="flex flex-col gap-3">
+              <a
+                href="#about"
+                className="rounded px-3 py-2 text-sm text-white/85 hover:bg-white/10"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                O que é
+              </a>
+              <a
+                href="#for-whom"
+                className="rounded px-3 py-2 text-sm text-white/85 hover:bg-white/10"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Para quem
+              </a>
+              <a
+                href="#plans"
+                className="rounded px-3 py-2 text-sm text-white/85 hover:bg-white/10"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Planos
+              </a>
+              <a
+                href="#faq"
+                className="rounded px-3 py-2 text-sm text-white/85 hover:bg-white/10"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                FAQ
+              </a>
+              <Link
+                to="/auth"
+                className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Entrar
+              </Link>
+              <a
+                href="#plans"
+                className="mt-2 rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-center text-sm font-semibold text-[#0f2d1a]"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Assinar Agora
+              </a>
+            </nav>
+          </div>
+        )}
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
@@ -50,20 +179,14 @@ export function Header() {
             </>
           ) : (
             <>
-              <Link to="/#como-funciona" className={landingNavClass}>
-                Como funciona
-              </Link>
-              <Link to="/#depoimentos" className={landingNavClass}>
-                Depoimentos
-              </Link>
-              <Link to="/#planos" className={landingNavClass}>
-                Planos
+              <Link to="/" className={landingNavClass}>
+                Início
               </Link>
               <Button asChild variant="outline" size="sm" className="ml-1 border-border/80">
                 <Link to="/auth">Área do aluno</Link>
               </Button>
               <Button asChild variant="hero" size="sm" className="ml-1 shadow-sm">
-                <Link to="/#planos">Quero assinar</Link>
+                <Link to="/#plans">Quero assinar</Link>
               </Button>
             </>
           )}
@@ -80,7 +203,7 @@ export function Header() {
         </button>
       </div>
 
-      {mobileMenuOpen ? (
+      {mobileMenuOpen && (
         <div className="border-t border-border/60 bg-background/95 px-4 py-4 md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {user ? (
@@ -110,25 +233,11 @@ export function Header() {
             ) : (
               <>
                 <Link
-                  to="/#como-funciona"
+                  to="/"
                   className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Como funciona
-                </Link>
-                <Link
-                  to="/#depoimentos"
-                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Depoimentos
-                </Link>
-                <Link
-                  to="/#planos"
-                  className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Planos
+                  Início
                 </Link>
                 <Button asChild variant="outline" className="mt-2 w-full">
                   <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
@@ -136,7 +245,7 @@ export function Header() {
                   </Link>
                 </Button>
                 <Button asChild variant="hero" className="mt-2 w-full">
-                  <Link to="/#planos" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to="/#plans" onClick={() => setMobileMenuOpen(false)}>
                     Quero assinar
                   </Link>
                 </Button>
@@ -144,7 +253,7 @@ export function Header() {
             )}
           </nav>
         </div>
-      ) : null}
+      )}
     </header>
   );
 }

@@ -19,8 +19,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Open Sans", "sans-serif"],
-        heading: ["Montserrat", "sans-serif"],
+        sans: ["Inter", "Open Sans", "sans-serif"],
+        heading: ["Playfair Display", "Montserrat", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",

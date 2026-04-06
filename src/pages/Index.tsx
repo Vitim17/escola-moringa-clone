@@ -1,458 +1,523 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout/Layout";
 import { useAuth } from "@/hooks/useAuth";
 import { LandingHero } from "@/components/landing/LandingHero";
-import { LandingPricing } from "@/components/landing/LandingPricing";
-import { LandingSocialProof } from "@/components/landing/LandingSocialProof";
-import { SectionShell } from "@/components/landing/SectionShell";
-import { LandingForWho } from "@/components/landing/LandingForWho";
-import { LandingInstitutionalProof } from "@/components/landing/LandingInstitutionalProof";
-import { LandingObjections } from "@/components/landing/LandingObjections";
-import {
-  Users,
-  Award,
-  ArrowRight,
-  CheckCircle2,
-  TrendingUp,
-  Sparkles,
-  Bot,
-  GraduationCap,
-  Landmark,
-  Clock3,
-  Shield,
-  XCircle,
-  BookOpen,
-  LogIn,
-  MessageCircle,
-} from "lucide-react";
+import { LandingFounders } from "@/components/landing/LandingFounders";
+import { LandingGallery } from "@/components/landing/LandingGallery";
+import { LandingMap } from "@/components/landing/LandingMap";
+import { LandingSocialLinks } from "@/components/landing/LandingSocialLinks";
+import { useEffect, useRef, useState } from "react";
 
 const howSubscriptionWorks = [
-  {
-    icon: LogIn,
-    title: "Entre na Escola",
-    desc: "Assinatura ativa libera trilha, manuais e comunidade.",
-  },
-  {
-    icon: BookOpen,
-    title: "Aplique no campo",
-    desc: "Solo à silagem, no ritmo da sua operação.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Rede e mercado",
-    desc: "Comunidade + conteúdo e leitura novos todo mês.",
-  },
-  {
-    icon: Bot,
-    title: "VIP: IARTHUR",
-    desc: "WhatsApp para dúvida urgente na lavoura — só no VIP.",
-  },
+  { icon: "fa-solid fa-right-to-bracket", title: "1. Entre na Escola", desc: "Assinatura ativa libera trilha, manuais e comunidade." },
+  { icon: "fa-solid fa-book-open", title: "2. Aplique no Campo", desc: "Solo à silagem, no ritmo da sua operação." },
+  { icon: "fa-solid fa-comments", title: "3. Rede e Mercado", desc: "Comunidade + conteúdo e leitura novos todo mês." },
+  { icon: "fa-solid fa-robot", title: "4. VIP: IARTHUR", desc: "WhatsApp para dúvida urgente na lavoura — só no VIP." },
 ];
 
-const pillars = [
-  {
-    title: "Formação oficial",
-    icon: GraduationCap,
-    points: [
-      "Curso com o Arthur: do solo à silagem, linguagem de campo",
-      "Manuais na propriedade ou no celular",
-      "Trilha que organiza a próxima decisão técnica",
-    ],
-  },
-  {
-    title: "Suporte e comunidade",
-    icon: Users,
-    points: [
-      "Canal de alunos: troca real de experiência",
-      "VIP: IARTHUR no WhatsApp quando aperta",
-      "Menos só reprise de aula se o problema é hoje",
-    ],
-  },
-  {
-    title: "Inteligência contínua",
-    icon: TrendingUp,
-    points: [
-      "Aulas novas todo mês",
-      "Contexto: preço, fornecedor, tendência",
-      "Recorrência que acompanha o setor",
-    ],
-  },
-  {
-    title: "Ferramentas e trajetória",
-    icon: Sparkles,
-    points: [
-      "Certificação após regras do programa",
-      "Loja oficial alinhada ao método",
-      "Base para atuar com mais credibilidade",
-    ],
-  },
+const profiles = [
+  { title: "Começar do Zero", desc: "Trilha desde o solo, sem atalhos que viram custo depois. Ideal para quem está planejando." },
+  { title: "Já Cultivo Moringa", desc: "Organizar manejo, colheita e mercado com método validado para escalar a produção." },
+  { title: "Busco Mais Segurança", desc: "Saber exatamente o próximo passo e onde buscar apoio quando a dúvida surgir." },
+  { title: "Acompanho o Mercado", desc: "Contexto novo todo mês: preço, demanda e oportunidade para investidores." },
 ];
 
 const subscriptionVsCourse = [
-  {
-    topic: "Depois do último módulo",
-    curso: "Acabou; você fica sozinho com a safra.",
-    assinatura: "Aulas novas, comunidade e mercado — relação viva.",
-  },
-  {
-    topic: "Dúvida na lavoura",
-    curso: "Achismo ou reprise de aula.",
-    assinatura: "Comunidade + VIP com IARTHUR no WhatsApp.",
-  },
-  {
-    topic: "Mercado e oportunidade",
-    curso: "Por fora da plataforma.",
-    assinatura: "Atualização dentro da assinatura, mês a mês.",
-  },
+  { topic: "Após o último módulo", curso: "Acabou; você fica sozinho", assinatura: "Aulas novas, comunidade e mercado vivos" },
+  { topic: "Dúvida na lavoura", curso: "Achismo ou reprise de aula", assinatura: "Comunidade + VIP com IARTHUR" },
+  { topic: "Mercado e oportunidade", curso: "Por fora da plataforma", assinatura: "Atualização dentro da assinatura" },
+  { topic: "Suporte contínuo", curso: "Nenhum após o curso", assinatura: "Comunidade ativa + canal VIP" },
 ];
 
-const recurrenceLogic = [
-  "O mercado da moringa muda — preço, demanda, fornecedor.",
-  "Cada safra traz dúvidas novas; a assinatura acompanha o ciclo.",
-  "Curso isolado envelhece; aqui entra conteúdo e contexto novos.",
+const pillars = [
+  { icon: "fa-solid fa-graduation-cap", title: "Formação", desc: "Curso com Arthur: do solo à silagem. Manuais na propriedade ou no celular. Trilha que organiza a decisão técnica." },
+  { icon: "fa-solid fa-headset", title: "Suporte", desc: "Canal de alunos: troca real. VIP: IARTHUR no WhatsApp. Menos \"onde acho resposta\" quando o problema é hoje." },
+  { icon: "fa-solid fa-chart-line", title: "Inteligência", desc: "Aulas novas todo mês. Contexto: preço, fornecedor, tendência. Recorrência que acompanha o setor." },
+  { icon: "fa-solid fa-toolbox", title: "Ferramentas", desc: "Certificação após regras do programa. Loja oficial alinhada ao método. Base para atuar com credibilidade." },
 ];
 
 const testimonials = [
-  {
-    tag: "Iniciante → resultado",
-    name: "Carlos Mendes",
-    role: "Produtor Rural — MG",
-    text: "Antes da escola eu não sabia por onde começar. Hoje tenho uma lavoura produtiva e já vendo silagem na minha região.",
-  },
-  {
-    tag: "Suporte que acelera",
-    name: "Ana Paula",
-    role: "Técnica Agrícola — GO",
-    text: "Você aprende e já sai aplicando no campo. O suporte da comunidade e as respostas rápidas aceleram muito a execução.",
-  },
-  {
-    tag: "Investidor mais seguro",
-    name: "Roberto Silva",
-    role: "Investidor Rural — SP",
-    text: "Entrei para entender o mercado e hoje estou montando minha primeira produção de moringa com mais segurança.",
-  },
-  {
-    tag: "Recorrência que paga",
-    name: "Juliana Santos",
-    role: "Consultora Técnica — BA",
-    text: "A recorrência faz sentido porque sempre tem atualização útil. A formação contínua aumentou meu nível de atendimento.",
-  },
+  { name: "Carlos Mendes", initials: "CM", role: "Produtor Rural — MG", text: "Antes da escola eu não sabia por onde começar. Hoje tenho uma lavoura produtiva e já vendo silagem na minha região." },
+  { name: "Ana Paula", initials: "AP", role: "Técnica Agrícola — GO", text: "Você aprende e já sai aplicando no campo. O suporte da comunidade e as respostas rápidas aceleram muito a execução." },
+  { name: "Roberto Silva", initials: "RS", role: "Investidor Rural — SP", text: "Entrei para entender o mercado e hoje estou montando minha primeira produção de moringa com mais segurança." },
+  { name: "Juliana Santos", initials: "JS", role: "Consultora Técnica — BA", text: "A recorrência faz sentido porque sempre tem atualização útil. A formação contínua aumentou meu nível de atendimento." },
 ];
 
-const conversionFaq = [
-  {
-    q: "Isso é só um curso?",
-    a: "Não. É assinatura: curso oficial, comunidade, manuais, loja e novidades com mercado todo mês. O VIP adiciona IARTHUR no WhatsApp para dúvidas práticas com resposta mais rápida.",
-  },
-  {
-    q: "O que entra em cada plano?",
-    a: "Básico e VIP têm a mesma base: formação, comunidade, manuais, loja e atualização mensal. Só no VIP entra o IARTHUR no WhatsApp para orientação mais ágil no campo.",
-  },
-  {
-    q: "Serve para iniciante?",
-    a: "Sim. A trilha começa no solo e avança até silagem e mercado. Quem já cultiva usa o mesmo método para corrigir rumo.",
-  },
-  {
-    q: "Preciso já atuar na área?",
-    a: "Não necessariamente. Investidores e iniciantes estruturam decisão; quem planta organiza manejo e mercado.",
-  },
-  {
-    q: "Como funciona o IARTHUR?",
-    a: "WhatsApp exclusivo do VIP: você relata o que vê na lavoura e recebe orientação prática para moringa, junto com aulas e comunidade.",
-  },
-  {
-    q: "Por que continuar assinando?",
-    a: "Safra, praga, preço e oportunidade não param. A Escola entrega aula nova e mercado — você não fica com pacote congelado.",
-  },
-  {
-    q: "Cancelamento e certificação?",
-    a: "Contrato mínimo 3 meses; depois cancela quando quiser. Certificação: após prazo e aprovação na prova, certificado por e-mail em até 30 dias.",
-  },
-  {
-    q: "O que recebo ao entrar?",
-    a: "Acesso à plataforma com trilha, manuais, comunidade e loja. No VIP, liberação do IARTHUR conforme onboarding.",
-  },
+const faqItems = [
+  { q: "Isso é só um curso?", a: "Não. É um ecossistema: curso oficial + comunidade ativa + atualização mensal de mercado. Recorrência que faz sentido porque o agro não para." },
+  { q: "O que entra em cada plano?", a: "Ambos incluem: curso completo, comunidade, manuais, loja e atualização mensal. O VIP adiciona IARTHUR no WhatsApp — canal direto com Arthur para dúvidas de campo." },
+  { q: "Serve para iniciante?", a: "Sim. A trilha começa pelo solo e avança até silagem e mercado. Sem atalhos que viram custo depois." },
+  { q: "Preciso já atuar na área?", a: "Não. Temos produtores, técnicos e investidores que entraram sem experiência prévia com moringa." },
+  { q: "Como funciona o IARTHUR?", a: "É o canal de IA com a base do Arthur + WhatsApp VIP. No plano VIP, você tem acesso ao WhatsApp para dúvidas urgentes de manejo, praga e colheita." },
+  { q: "Por que continuar assinando?", a: "Porque o mercado muda. Preço, demanda, fornecedor — tudo atualiza. A assinatura acompanha seu ciclo, não encerra após o último módulo." },
+  { q: "Como funciona o cancelamento?", a: "Contrato mínimo de 3 meses. Após esse período, cancela quando quiser, sem burocracia." },
+  { q: "O que recebo ao entrar?", a: "Acesso imediato à plataforma, trilha completa, comunidade de alunos e manuais oficiais. VIP libera também o canal WhatsApp com Arthur." },
 ];
 
-const trustItems = [
-  { icon: Landmark, title: "Pagamento", desc: "Boleto por e-mail, todo mês." },
-  { icon: Clock3, title: "Contrato mínimo", desc: "3 meses; depois livre." },
-  { icon: Shield, title: "Acesso", desc: "Plataforma após cadastro." },
-  { icon: CheckCircle2, title: "Cancelamento", desc: "Após o mínimo, quando quiser." },
+const basicFeatures = [
+  "Curso oficial completo",
+  "Comunidade de alunos",
+  "Manuais técnicos",
+  "Atualização mensal (aulas + mercado)",
+  "Acesso à Loja Oficial",
 ];
+
+const vipFeatures = [
+  "Tudo do Plano Básico",
+  "IARTHUR no WhatsApp",
+  "Resposta mais rápida",
+  "Suporte prioritário",
+  "Orientação de manejo urgente",
+];
+
+function useRevealOnScroll(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const els = ref.current?.querySelectorAll(".reveal-on-scroll");
+    if (!els) return;
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("active")),
+      { threshold: 0.1 }
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
+function FaqAccordion({ items }: { items: { q: string; a: string }[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  return (
+    <div className="divide-y divide-[#e5e5e5] overflow-hidden rounded-xl bg-white shadow-md">
+      {items.map((item, i) => (
+        <div key={item.q}>
+          <button
+            type="button"
+            className={`flex w-full items-center justify-between px-6 py-5 text-left text-base font-semibold transition-colors hover:bg-[#f8f6f0] ${openIndex === i ? "bg-[#f8f6f0]" : ""}`}
+            onClick={() => setOpenIndex(openIndex === i ? null : i)}
+          >
+            {item.q}
+            <i className={`fa-solid fa-chevron-down ml-4 text-sm text-[#c8a84b] transition-transform duration-300 ${openIndex === i ? "rotate-180" : ""}`} />
+          </button>
+          <div
+            className="overflow-hidden transition-all duration-300"
+            style={{ maxHeight: openIndex === i ? "200px" : "0", padding: openIndex === i ? "0 24px 24px" : "0 24px" }}
+          >
+            <p className="text-sm leading-relaxed text-[#1c1c1c]/70">{item.a}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Index() {
   const { user } = useAuth();
   const ctaLink = user ? "/dashboard" : "/auth?mode=signup";
-  const basicHref = user
-    ? `https://pay.cakto.com.br/34a972k?email=${encodeURIComponent(user.email ?? "")}`
-    : "/auth?mode=signup";
-  const vipHref = user
-    ? `https://pay.cakto.com.br/r8obdri?email=${encodeURIComponent(user.email ?? "")}`
-    : "/auth?mode=signup";
+
+  const proofRef = useRef<HTMLDivElement>(null);
+  const ecosystemRef = useRef<HTMLElement>(null);
+  const stepsRef = useRef<HTMLElement>(null);
+  const forWhomRef = useRef<HTMLElement>(null);
+  const decisionRef = useRef<HTMLElement>(null);
+  const pillarsRef = useRef<HTMLElement>(null);
+  const testimonialsRef = useRef<HTMLElement>(null);
+  const pricingRef = useRef<HTMLElement>(null);
+  const faqRef = useRef<HTMLElement>(null);
+  const ctaRef = useRef<HTMLElement>(null);
+
+  useRevealOnScroll(proofRef as React.RefObject<HTMLElement>);
+  useRevealOnScroll(ecosystemRef);
+  useRevealOnScroll(stepsRef);
+  useRevealOnScroll(forWhomRef);
+  useRevealOnScroll(decisionRef);
+  useRevealOnScroll(pillarsRef);
+  useRevealOnScroll(testimonialsRef);
+  useRevealOnScroll(pricingRef);
+  useRevealOnScroll(faqRef);
+  useRevealOnScroll(ctaRef);
 
   return (
     <Layout>
-      <div className="pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] md:pb-0">
-        <LandingHero ctaLink={ctaLink} />
+      {/* ===== HERO ===== */}
+      <LandingHero ctaLink={ctaLink} />
 
-        {/* Como funciona — 4 passos, ritmo horizontal */}
-        <SectionShell id="como-funciona" tone="cream" innerClassName="py-14 sm:py-16 md:py-20">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-            <div className="lg:col-span-4 lg:sticky lg:top-24">
-              <p className="landing-eyebrow text-muted-foreground">Fluxo</p>
-              <h2 className="mt-3 font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Como a assinatura funciona
-              </h2>
-              <p className="landing-subtle mt-4 max-w-sm">
-                Recorrência com sentido: ecossistema contínuo — não arquivo morto no HD.
-              </p>
-              <div className="brand-accent-rule mt-8 hidden lg:block" aria-hidden />
+      {/* ===== PROVA SOCIAL (barra de stats) ===== */}
+      <div ref={proofRef} id="proof" className="bg-[#1a3d28] py-10 text-white">
+        <div className="container mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-10 px-5 sm:gap-16">
+          {[
+            { number: "500+", label: "Alunos Ativos" },
+            { number: "4", label: "Pilares de Formação" },
+            { number: "12+", label: "Meses de Conteúdo" },
+            { number: "1", label: "Canal VIP com Arthur" },
+          ].map((stat) => (
+            <div key={stat.label} className="reveal-on-scroll text-center">
+              <span className="block font-heading text-3xl font-bold text-[#c8a84b]">{stat.number}</span>
+              <span className="text-sm text-white/75">{stat.label}</span>
             </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8 lg:gap-5">
-              {howSubscriptionWorks.map((step, i) => (
+          ))}
+        </div>
+      </div>
+
+      {/* ===== FUNDADORES / QUEM SOMOS ===== */}
+      <LandingFounders />
+
+      {/* ===== ECOSSISTEMA ===== */}
+      <section ref={ecosystemRef} id="about" className="bg-[#f8f6f0] py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">O Ecossistema</span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              Não é só um curso. É um ecossistema vivo.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2">
+            <div className="reveal-on-scroll">
+              <p className="text-base leading-relaxed text-[#1c1c1c]/75">
+                O mercado da moringa muda rápido. Preços flutuam, novas demandas surgem e técnicas de
+                campo são aprimoradas.
+              </p>
+              <p className="mt-4 text-base leading-relaxed text-[#1c1c1c]/75">
+                Um curso isolado entrega conhecimento estático, que envelhece. A
+                <strong className="text-[#1c1c1c]"> Escola Mestres da Moringa</strong> foi desenhada como uma
+                assinatura para acompanhar o ciclo real da sua produção.
+              </p>
+              <p className="mt-4 text-base leading-relaxed text-[#1c1c1c]/75">
+                Aqui você une o <strong className="text-[#1c1c1c]">Método de Campo</strong> (do solo à silagem), uma
+                <strong className="text-[#1c1c1c]"> Comunidade Ativa</strong> para não caminhar sozinho e a
+                <strong className="text-[#1c1c1c]"> Inteligência de Mercado</strong> para vender melhor.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                { icon: "fa-solid fa-graduation-cap", title: "Formação Oficial", desc: "Curso com Arthur: do solo à silagem, linguagem de campo. Manuais prontos para a propriedade." },
+                { icon: "fa-solid fa-users", title: "Comunidade Ativa", desc: "Canal de alunos: troca real de experiência. Quem produz responde quem começa." },
+                { icon: "fa-solid fa-chart-line", title: "Mercado todo mês", desc: "Preço, fornecedor, tendência. O contexto que o produtor precisa pra decidir." },
+                { icon: "fa-solid fa-robot", title: "IARTHUR no WhatsApp", desc: "Dúvida urgente na lavoura? Canal direto com Arthur para resposta mais rápida. Exclusivo VIP.", isVip: true },
+              ].map((feature) => (
                 <div
-                  key={step.title}
-                  className="relative border-l-2 border-primary/25 pl-5 sm:pl-6"
+                  key={feature.title}
+                  className={`reveal-on-scroll flex gap-5 rounded-lg p-5 shadow-sm transition-transform hover:-translate-y-1 hover:shadow-md ${
+                    feature.isVip
+                      ? "border-2 border-[#c8a84b] bg-gradient-to-r from-white to-[#fffaf0]"
+                      : "bg-white"
+                  }`}
                 >
-                  <span className="absolute -left-[9px] top-0 flex h-4 w-4 items-center justify-center rounded-full border-2 border-primary/40 bg-cream text-[10px] font-bold text-primary shadow-sm">
-                    {i + 1}
-                  </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                    <step.icon className="h-4 w-4 text-primary" aria-hidden />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#0f2d1a] text-[#c8a84b]">
+                    <i className={`${feature.icon} text-lg`} />
                   </div>
-                  <h3 className="mt-3 font-heading text-base font-bold text-foreground">{step.title}</h3>
-                  <p className="landing-subtle mt-2 text-sm sm:text-[0.9375rem]">{step.desc}</p>
+                  <div>
+                    <h3 className="font-heading text-lg font-bold text-[#0f2d1a]">{feature.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-[#1c1c1c]/70">{feature.desc}</p>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="mt-12 flex flex-wrap gap-3 border-t border-border/70 pt-10">
-            <Button asChild variant="hero" size="lg" className="min-h-12">
-              <a href="#planos">Ver planos e valores</a>
-            </Button>
-            <Button asChild variant="ghost" size="lg" className="min-h-12 text-foreground/70">
-              <a href="#o-que-recebe">O que a assinatura inclui</a>
-            </Button>
+        </div>
+      </section>
+
+      {/* ===== COMO FUNCIONA (Steps) ===== */}
+      <section ref={stepsRef} className="bg-[#0f2d1a] py-20 text-white md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-4 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">O Fluxo</span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold sm:text-4xl">
+              Como a assinatura funciona
+            </h2>
+            <p className="reveal-on-scroll mx-auto mt-4 max-w-xl text-base text-white/75">
+              Recorrência com sentido: ecossistema contínuo — não arquivo morto no HD.
+            </p>
           </div>
-        </SectionShell>
 
-        <SectionShell id="para-quem" tone="light" innerClassName="py-14 sm:py-16 md:py-20 brand-leaf-mark">
-          <LandingForWho />
-        </SectionShell>
+          <div className="relative mt-16 flex flex-wrap justify-between gap-8 lg:flex-nowrap">
+            <div className="absolute left-12 right-12 top-10 hidden h-[2px] bg-white/20 lg:block" />
+            {howSubscriptionWorks.map((step) => (
+              <div key={step.title} className="reveal-on-scroll relative z-10 w-full text-center sm:w-[calc(50%-1rem)] lg:w-1/4">
+                <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#c8a84b] bg-[#1a3d28]">
+                  <i className={`${step.icon} text-2xl text-[#c8a84b]`} />
+                </div>
+                <h3 className="font-heading text-lg font-bold">{step.title}</h3>
+                <p className="mt-2 text-sm text-white/70">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-        {/* Curso vs assinatura */}
-        <SectionShell id="por-que-assinatura" tone="forest" ornament innerClassName="py-14 sm:py-16 md:py-20 lg:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start lg:gap-14">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-foreground/70">
-                Decisão
-              </p>
-              <h2 className="mt-4 font-heading text-2xl font-bold tracking-tight text-primary-foreground sm:text-3xl md:text-4xl">
-                Assinatura viva — não curso isolado
-              </h2>
+      {/* ===== PARA QUEM ===== */}
+      <section ref={forWhomRef} id="for-whom" className="bg-[#f8f6f0] py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
+              Identifique seu Cenário
+            </span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              A Escola serve quem quer produzir com clareza
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            {profiles.map((p) => (
+              <div
+                key={p.title}
+                className="reveal-on-scroll rounded-xl bg-white p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
+              >
+                <h3 className="font-heading text-xl font-bold text-[#0f2d1a]">{p.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#1c1c1c]/70">{p.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== DECISÃO: Curso vs Assinatura ===== */}
+      <section ref={decisionRef} className="bg-white py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">A Decisão</span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              Assinatura viva — não curso isolado
+            </h2>
+            <p className="reveal-on-scroll mx-auto mt-4 max-w-xl text-base text-[#1c1c1c]/70">
+              O agro não para. Por que seu conhecimento pararia?
+            </p>
+          </div>
+
+          <div className="reveal-on-scroll overflow-x-auto">
+            <table className="w-full overflow-hidden rounded-xl bg-white shadow-md">
+              <thead>
+                <tr>
+                  <th className="bg-[#f8f6f0] px-6 py-4 text-left text-sm font-bold text-[#1c1c1c]">Recurso</th>
+                  <th className="bg-[#f8f6f0] px-6 py-4 text-left text-sm font-bold text-[#1c1c1c]">❌ Curso Isolado</th>
+                  <th className="bg-[#0f2d1a] px-6 py-4 text-left text-sm font-bold text-white">✅ Escola Moringa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscriptionVsCourse.map((row) => (
+                  <tr key={row.topic} className="border-t border-[#e5e5e5]">
+                    <td className="px-6 py-4 text-sm font-medium text-[#1c1c1c]">{row.topic}</td>
+                    <td className="px-6 py-4 text-sm text-[#1c1c1c]/70">{row.curso}</td>
+                    <td className="bg-[#c8a84b]/5 px-6 py-4 text-sm font-medium text-[#1c1c1c]">{row.assinatura}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-8 text-center">
+            <a
+              href="#plans"
+              className="inline-flex items-center justify-center rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-8 py-4 text-base font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              Quero a Escola Moringa →
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== 4 PILARES ===== */}
+      <section ref={pillarsRef} id="o-que-recebe" className="bg-[#0f2d1a] py-20 text-white md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
+              O Que Você Leva
+            </span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold sm:text-4xl">
+              Quatro pilares da assinatura
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {pillars.map((pillar) => (
+              <div
+                key={pillar.title}
+                className="reveal-on-scroll rounded-lg border border-white/10 bg-white/5 p-8 transition-transform hover:-translate-y-1"
+              >
+                <i className={`${pillar.icon} mb-4 text-2xl text-[#c8a84b]`} />
+                <h3 className="font-heading text-xl font-bold text-[#c8a84b]">{pillar.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-white/75">{pillar.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== GALERIA ===== */}
+      <LandingGallery />
+
+      {/* ===== MAPA ===== */}
+      <LandingMap />
+
+      {/* ===== DEPOIMENTOS ===== */}
+      <section ref={testimonialsRef} id="depoimentos" className="bg-[#f8f6f0] py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
+              Quem Assina, Aplica
+            </span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              Antes do plano, leia o resultado
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {testimonials.map((t) => (
+              <div key={t.name} className="reveal-on-scroll rounded-xl bg-white p-8 shadow-sm">
+                <div className="mb-4 flex gap-0.5 text-amber-500">
+                  {"★★★★★".split("").map((_, i) => (
+                    <span key={i}>★</span>
+                  ))}
+                </div>
+                <p className="text-sm italic leading-relaxed text-[#1c1c1c]/80">"{t.text}"</p>
+                <div className="mt-6 flex items-center gap-3 border-t border-[#e5e5e5] pt-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0f2d1a] text-xs font-bold text-white">
+                    {t.initials}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-[#1c1c1c]">{t.name}</p>
+                    <p className="text-xs text-[#1c1c1c]/60">{t.role}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== PRICING ===== */}
+      <section ref={pricingRef} id="plans" className="bg-white py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">Investimento</span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              Dois planos. Decisão simples.
+            </h2>
+            <p className="reveal-on-scroll mx-auto mt-4 max-w-xl text-base text-[#1c1c1c]/70">
+              Mesma base em ambos. O VIP adiciona IARTHUR para quem precisa de linha direta na propriedade.
+            </p>
+          </div>
+
+          <div className="mx-auto flex max-w-[850px] flex-col items-stretch justify-center gap-6 lg:flex-row">
+            {/* Plano Básico */}
+            <div className="reveal-on-scroll flex w-full flex-col rounded-2xl bg-white p-8 shadow-lg lg:max-w-[400px]">
+              <h3 className="font-heading text-2xl font-bold text-[#0f2d1a]">Plano Básico</h3>
+              <p className="mt-1 text-sm text-[#1c1c1c]/60">Autonomia e método</p>
+              <div className="mt-6">
+                <span className="font-heading text-5xl font-bold text-[#0f2d1a]">R$37</span>
+                <span className="text-lg text-[#1c1c1c]/60">/mês</span>
+              </div>
               <ul className="mt-8 space-y-3">
-                {recurrenceLogic.map((line) => (
-                  <li key={line} className="flex gap-3 text-sm leading-relaxed text-primary-foreground/92">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-                    <span>{line}</span>
+                {basicFeatures.map((f) => (
+                  <li key={f} className="flex items-start gap-3 text-sm text-[#1c1c1c]/80">
+                    <i className="fa-solid fa-check mt-0.5 text-green-600" />
+                    {f}
+                  </li>
+                ))}
+                <li className="flex items-start gap-3 text-sm text-[#1c1c1c]/40">
+                  <i className="fa-solid fa-xmark mt-0.5" />
+                  <span className="line-through">IARTHUR no WhatsApp</span>
+                </li>
+              </ul>
+              <Link
+                to={ctaLink}
+                className="mt-8 block rounded-lg border-2 border-[#0f2d1a] px-6 py-4 text-center text-base font-semibold text-[#0f2d1a] transition-all hover:bg-[#0f2d1a] hover:text-white"
+              >
+                Assinar Básico
+              </Link>
+            </div>
+
+            {/* Plano VIP */}
+            <div className="reveal-on-scroll relative flex w-full flex-col rounded-2xl border-2 border-[#c8a84b] bg-white p-8 shadow-xl lg:max-w-[400px] lg:scale-105">
+              <span className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-[#c8a84b] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#0f2d1a]">
+                Recomendado
+              </span>
+              <h3 className="font-heading text-2xl font-bold text-[#0f2d1a]">Plano VIP</h3>
+              <p className="mt-1 text-sm text-[#1c1c1c]/60">Condição especial para primeiros inscritos</p>
+              <div className="mt-6 flex items-baseline gap-2">
+                <span className="font-heading text-5xl font-bold text-[#0f2d1a]">R$97</span>
+                <span className="text-lg text-[#1c1c1c]/60">/mês</span>
+              </div>
+              <p className="mt-1 text-sm text-[#1c1c1c]/50 line-through">R$197</p>
+              <ul className="mt-8 space-y-3">
+                {vipFeatures.map((f) => (
+                  <li key={f} className="flex items-start gap-3 text-sm font-medium text-[#1c1c1c]">
+                    <i className="fa-solid fa-check mt-0.5 text-[#c8a84b]" />
+                    {f}
                   </li>
                 ))}
               </ul>
-              <Button asChild variant="hero" size="lg" className="mt-10 min-h-12">
-                <a href="#planos">Ver planos e valores</a>
-              </Button>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-primary-foreground/15 bg-primary-foreground/[0.06]">
-              <div className="grid grid-cols-1 border-b border-primary-foreground/10 text-[10px] font-bold uppercase tracking-wider text-primary-foreground/70 sm:grid-cols-[1fr_1fr_1.05fr] sm:text-xs">
-                <div className="hidden sm:block sm:p-4" aria-hidden />
-                <div className="border-t border-primary-foreground/10 p-3 sm:border-l sm:border-t-0 sm:p-4">Curso isolado</div>
-                <div className="border-t border-primary-foreground/10 bg-primary-foreground/[0.05] p-3 text-amber-200 sm:border-l sm:border-t-0 sm:p-4">
-                  Escola Moringa
-                </div>
-              </div>
-              {subscriptionVsCourse.map((row) => (
-                <div
-                  key={row.topic}
-                  className="grid grid-cols-1 border-b border-primary-foreground/10 last:border-b-0 sm:grid-cols-[1fr_1fr_1.05fr]"
-                >
-                  <div className="p-3 text-sm font-medium text-primary-foreground sm:p-4">{row.topic}</div>
-                  <div className="flex gap-2 border-t border-primary-foreground/10 p-3 text-sm text-primary-foreground/80 sm:border-l sm:border-t-0 sm:p-4">
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300/75" aria-hidden />
-                    <span>{row.curso}</span>
-                  </div>
-                  <div className="flex gap-2 border-t border-primary-foreground/10 bg-primary-foreground/[0.04] p-3 text-sm text-primary-foreground/95 sm:border-l sm:border-t-0 sm:p-4">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
-                    <span>{row.assinatura}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </SectionShell>
-
-        {/* Pilares + autoridade — um bloco, dois ritmos */}
-        <SectionShell id="o-que-recebe" tone="muted" innerClassName="py-14 sm:py-16 md:py-20">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-5">
-              <div className="relative overflow-hidden rounded-2xl bg-agro-green-dark px-6 py-8 text-primary-foreground shadow-lg sm:px-8 sm:py-10">
-                <div
-                  className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-amber-400/10 blur-2xl"
-                  aria-hidden
-                />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary-foreground/65">
-                  Confiança
-                </p>
-                <h2 className="mt-3 font-heading text-xl font-bold leading-tight text-primary-foreground sm:text-2xl">
-                  Método de campo, instituição séria
-                </h2>
-                <p className="mt-4 text-sm leading-relaxed text-primary-foreground/90">
-                  O curso oficial com o Arthur nasce da prática na propriedade — solo à silagem, sem discurso genérico.
-                  A Escola Moringa reúne formação, comunidade ativa e atualização mensal para quem trata moringa como
-                  negócio ou projeto de vida.
-                </p>
-                <ul className="mt-6 space-y-3 border-t border-primary-foreground/15 pt-6 text-sm text-primary-foreground/92">
-                  <li className="flex gap-2">
-                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/90" aria-hidden />
-                    <span>Referência técnica ancorada no que se faz no campo</span>
-                  </li>
-                  <li className="flex gap-2">
-                    <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/90" aria-hidden />
-                    <span>Ecossistema pensado para acompanhar o produtor além do primeiro acesso</span>
-                  </li>
-                  <li className="flex gap-2">
-                    <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/90" aria-hidden />
-                    <span>Trilha que liga técnica à decisão; VIP com canal mais próximo na urgência</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <div className="lg:col-span-7">
-              <p className="landing-eyebrow text-muted-foreground">O que você leva</p>
-              <h3 className="mt-2 font-heading text-2xl font-bold text-foreground sm:text-3xl">Quatro pilares da assinatura</h3>
-              <div className="mt-8 space-y-0 divide-y divide-border/90 border-t border-border/90">
-                {pillars.map((pillar) => (
-                  <div key={pillar.title} className="flex gap-4 py-7 first:pt-6">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/[0.06]">
-                      <pillar.icon className="h-5 w-5 text-primary" aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-heading text-lg font-bold text-foreground">{pillar.title}</h4>
-                      <ul className="mt-3 space-y-2">
-                        {pillar.points.map((point) => (
-                          <li key={point} className="flex gap-2 text-sm leading-relaxed text-foreground/75">
-                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary/45" aria-hidden />
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </SectionShell>
-
-        <SectionShell id="formacao-viva" tone="light" innerClassName="py-14 sm:py-16 md:py-20">
-          <LandingInstitutionalProof />
-        </SectionShell>
-
-        <SectionShell id="depoimentos" tone="cream" innerClassName="py-14 sm:py-16 md:py-24">
-          <LandingSocialProof
-            testimonials={testimonials}
-            eyebrow="Antes do plano"
-            title="Quem assina, aplica"
-            subtitle="Leitura rápida por tipo de resultado — depois compare Básico e VIP com calma."
-          />
-        </SectionShell>
-
-        <SectionShell id="planos" tone="light" innerClassName="py-14 sm:py-16 md:py-24">
-          <LandingPricing basicHref={basicHref} vipHref={vipHref} />
-        </SectionShell>
-
-        <SectionShell id="faq" tone="muted" innerClassName="py-14 sm:py-16 md:py-24">
-          <LandingObjections trustItems={trustItems} faqItems={conversionFaq} />
-        </SectionShell>
-
-        <section className="relative overflow-hidden bg-agro-green-dark text-primary-foreground">
-          <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_hsl(38_65%_42%_/_0.12),_transparent_55%)]"
-            aria-hidden
-          />
-          <div className="container relative py-14 sm:py-16 md:py-20">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary-foreground/70">
-                Próximo passo
-              </p>
-              <h2 className="mt-4 font-heading text-2xl font-bold tracking-tight text-primary-foreground sm:text-3xl md:text-4xl">
-                Mesma jornada: método, rede e mercado — com ou sem IARTHUR no WhatsApp
-              </h2>
-              <p className="landing-lead mx-auto mt-4 max-w-xl text-primary-foreground/92">
-                O <strong className="font-semibold text-amber-200">VIP</strong> é o caminho natural se você executa no
-                campo e quer resposta mais rápida. O <strong className="font-semibold text-primary-foreground">Básico</strong> cobre quem se organiza bem com a comunidade.
-              </p>
-            </div>
-
-            <div className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-              <div className="rounded-xl border border-primary-foreground/15 bg-primary-foreground/[0.05] p-5 sm:p-6">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-primary-foreground/75">Básico</p>
-                <p className="mt-1 font-heading text-lg font-bold text-primary-foreground">R$37/mês</p>
-                <p className="mt-2 text-sm text-primary-foreground/85">Formação + ecossistema. Autonomia com método.</p>
-              </div>
-              <div className="rounded-xl border-2 border-amber-400/40 bg-gradient-to-b from-amber-400/10 to-primary-foreground/[0.06] p-5 shadow-md sm:p-6">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200">VIP · recomendado</p>
-                <p className="mt-1 font-heading text-lg font-bold text-primary-foreground">R$97/mês</p>
-                <p className="mt-2 text-sm text-primary-foreground/90">
-                  Tudo do Básico + <strong className="font-semibold text-amber-200">IARTHUR</strong>.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:mx-auto sm:mt-12 sm:max-w-lg sm:flex-row sm:items-center sm:gap-4">
-              <Button
-                asChild
-                variant="hero"
-                size="xl"
-                className="h-auto min-h-[52px] w-full px-8 font-bold shadow-[0_18px_40px_-12px_hsl(32_72%_28%_/_0.55)] sm:flex-1"
+              <Link
+                to={ctaLink}
+                className="mt-8 block rounded-lg bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-6 py-4 text-center text-base font-bold text-[#0f2d1a] shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
               >
-                {vipHref.startsWith("http") ? (
-                  <a href={vipHref} target="_blank" rel="noopener noreferrer">
-                    Assinar VIP — R$97/mês
-                    <ArrowRight className="h-5 w-5" aria-hidden />
-                  </a>
-                ) : (
-                  <Link to={vipHref}>
-                    Assinar VIP — R$97/mês
-                    <ArrowRight className="h-5 w-5" aria-hidden />
-                  </Link>
-                )}
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="h-auto min-h-[48px] w-full border-primary-foreground/35 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 sm:w-auto"
-              >
-                <a href="#planos">Rever tabela de planos</a>
-              </Button>
+                Assinar VIP — Melhor Valor
+              </Link>
             </div>
           </div>
-        </section>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-background/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-12px_40px_-16px_rgba(0,0,0,0.1)] backdrop-blur-md md:hidden">
-        <div className="container flex min-h-[3.25rem] items-center gap-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Planos</p>
-            <p className="truncate text-sm font-semibold text-foreground">VIP recomendado</p>
-          </div>
-          <Button asChild variant="hero" size="sm" className="h-11 min-w-[7.25rem] shrink-0 px-4">
-            <a href="#planos">Ver planos</a>
-          </Button>
         </div>
-      </div>
+      </section>
+
+      {/* ===== FAQ ===== */}
+      <section ref={faqRef} id="faq" className="bg-[#f8f6f0] py-20 md:py-24">
+        <div className="container mx-auto max-w-[1200px] px-5">
+          <div className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">Transparência</span>
+            <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+              Perguntas Frequentes
+            </h2>
+          </div>
+
+          <div className="mx-auto max-w-3xl">
+            <FaqAccordion items={faqItems} />
+          </div>
+
+          <div className="reveal-on-scroll mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+            {[
+              { icon: "fa-solid fa-file-invoice", label: "Boleto Mensal" },
+              { icon: "fa-solid fa-calendar-check", label: "Mínimo 3 meses" },
+              { icon: "fa-solid fa-bolt", label: "Acesso Imediato" },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center justify-center gap-3 rounded-lg bg-white p-4 shadow-sm">
+                <i className={`${item.icon} text-[#c8a84b]`} />
+                <span className="text-sm font-medium text-[#1c1c1c]">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===== FINAL CTA ===== */}
+      <section ref={ctaRef} className="relative overflow-hidden bg-[#0f2d1a] py-20 text-center text-white md:py-24">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(200,168,75,0.1)_0%,_transparent_70%)]" />
+        <div className="container relative mx-auto max-w-[1200px] px-5">
+          <h2 className="reveal-on-scroll font-heading text-3xl font-bold sm:text-4xl">
+            Mesma jornada: método, rede e mercado
+          </h2>
+          <p className="reveal-on-scroll mx-auto mt-4 max-w-xl text-base text-white/80">
+            Com ou sem IARTHUR no WhatsApp — a formação é a mesma. O VIP é para quem executa no
+            campo e quer resposta mais rápida.
+          </p>
+          <div className="reveal-on-scroll mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+            <Link
+              to={ctaLink}
+              className="inline-flex items-center justify-center rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-8 py-4 text-base font-bold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              Assinar VIP — R$97/mês
+            </Link>
+            <Link
+              to={ctaLink}
+              className="inline-flex items-center justify-center rounded border border-white px-8 py-4 text-base font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10"
+            >
+              Assinar Básico — R$37/mês
+            </Link>
+          </div>
+          <p className="mt-6 text-sm text-white/60">
+            🔒 Pagamento seguro • Cancele após 3 meses • Acesso imediato
+          </p>
+        </div>
+      </section>
+
+      {/* ===== REDES SOCIAIS ===== */}
+      <LandingSocialLinks />
     </Layout>
   );
 }

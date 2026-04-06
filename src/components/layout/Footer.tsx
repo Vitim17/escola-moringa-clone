@@ -1,105 +1,118 @@
 import { Link } from "react-router-dom";
-import { Mail, Phone } from "lucide-react";
 import logoImg from "@/assets/Icone_da_empresa-removebg-preview.png";
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-sidebar-border/80 bg-sidebar text-sidebar-foreground">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/35 to-transparent"
-        aria-hidden
-      />
-      <div className="container py-14 md:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
+    <footer className="bg-[#0a1f12] text-white/70">
+      <div className="container mx-auto max-w-[1200px] px-5 pb-8 pt-20">
+        <div className="mb-16 grid grid-cols-1 gap-10 md:grid-cols-4 md:gap-8">
           {/* Brand */}
-          <div className="space-y-4">
+          <div className="md:col-span-2 lg:col-span-1">
             <Link to="/" className="flex items-center gap-3">
-              <img
-                src={logoImg}
-                alt="Escola do Mestre da Moringa"
-                className="h-14 w-auto"
-              />
-              <div className="flex flex-col">
-                <span className="font-heading text-lg font-bold">
-                  ESCOLA MORINGA
-                </span>
-                <span className="text-xs text-sidebar-foreground/50">
-                  Plataforma do Mestre da Moringa
-                </span>
-              </div>
+              <img src={logoImg} alt="Escola do Mestre da Moringa" className="h-12 w-auto" />
+              <span className="font-heading text-lg font-bold text-white">Escola Moringa</span>
             </Link>
-            <p className="max-w-xs text-sm leading-relaxed text-sidebar-foreground/65">
+            <p className="mt-4 max-w-xs text-sm leading-relaxed">
               A plataforma oficial para quem quer aprender, produzir e crescer com a moringa de
-              verdade — formação, comunidade, suporte e oportunidades em um ecossistema contínuo.
+              verdade.
             </p>
+            <div className="mt-5 flex gap-3">
+              <a
+                href="https://www.youtube.com/@mestredamoringa"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm text-white/70 transition-colors hover:bg-[#c8a84b] hover:text-[#0f2d1a]"
+                aria-label="YouTube"
+              >
+                <i className="fa-brands fa-youtube" />
+              </a>
+              <a
+                href="https://www.instagram.com/agromoringa"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm text-white/70 transition-colors hover:bg-[#c8a84b] hover:text-[#0f2d1a]"
+                aria-label="Instagram"
+              >
+                <i className="fa-brands fa-instagram" />
+              </a>
+              <a
+                href="https://wa.me/5586988119251"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm text-white/70 transition-colors hover:bg-[#c8a84b] hover:text-[#0f2d1a]"
+                aria-label="WhatsApp"
+              >
+                <i className="fa-brands fa-whatsapp" />
+              </a>
+              <a
+                href="https://www.agromoringa.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm text-white/70 transition-colors hover:bg-[#c8a84b] hover:text-[#0f2d1a]"
+                aria-label="Site oficial"
+              >
+                <i className="fa-solid fa-globe" />
+              </a>
+            </div>
           </div>
 
-          {/* Links */}
-          <div className="space-y-4">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-sidebar-foreground/90">
-              Links rápidos
+          {/* Links Rápidos */}
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white/90">
+              Links Rápidos
             </h3>
             <nav className="flex flex-col gap-2.5">
-              <Link
-                to="/"
-                className="text-sm text-sidebar-foreground/65 transition-colors hover:text-sidebar-foreground"
-              >
-                Início
-              </Link>
-              <Link
-                to="/#planos"
-                className="text-sm text-sidebar-foreground/65 transition-colors hover:text-sidebar-foreground"
-              >
+              <a href="#about" className="text-sm transition-colors hover:text-white">
+                O Ecossistema
+              </a>
+              <a href="#for-whom" className="text-sm transition-colors hover:text-white">
+                Para Quem
+              </a>
+              <a href="#plans" className="text-sm transition-colors hover:text-white">
                 Planos
-              </Link>
-              <Link
-                to="/auth"
-                className="text-sm text-sidebar-foreground/65 transition-colors hover:text-sidebar-foreground"
-              >
-                Entrar
-              </Link>
-              <Link
-                to="/auth?mode=signup"
-                className="text-sm font-medium text-amber-200/90 transition-colors hover:text-amber-100"
-              >
-                Assinar agora
-              </Link>
+              </a>
             </nav>
           </div>
 
-          {/* Contact */}
-          <div className="space-y-4">
-            <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-sidebar-foreground/90">
+          {/* Contato */}
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white/90">
               Contato
             </h3>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5 text-sm">
               <a
                 href="mailto:moringacarebr@gmail.com"
-                className="flex items-center gap-2 text-sm text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                className="transition-colors hover:text-white"
               >
-                <Mail className="h-4 w-4 flex-shrink-0" />
                 moringacarebr@gmail.com
               </a>
-              <a
-                href="tel:+558698119251"
-                className="flex items-center gap-2 text-sm text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-              >
-                <Phone className="h-4 w-4 flex-shrink-0" />
-                (86) 98811-9251 — Comercial
+              <a href="tel:+5586988119251" className="transition-colors hover:text-white">
+                (86) 98811-9251
               </a>
-              <p className="text-xs text-sidebar-foreground/50 leading-relaxed pt-1">
-                Begliomini Agronegocios LTDA<br />
-                CNPJ: 30.395.931/0001-05<br />
-                Rua 12, n° 0 — Quadra 21, Lote 22<br />
-                Parque Vila Verde — Formosa/GO<br />
-                CEP: 73808-310
-              </p>
             </div>
+          </div>
+
+          {/* Legal */}
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white/90">
+              Legal
+            </h3>
+            <p className="text-xs leading-relaxed text-white/50">
+              Begliomini Agronegocios LTDA
+              <br />
+              CNPJ: 30.395.931/0001-05
+              <br />
+              Rua 12, n° 0 — Quadra 21, Lote 22
+              <br />
+              Parque Vila Verde — Formosa/GO
+              <br />
+              CEP: 73808-310
+            </p>
           </div>
         </div>
 
-        <div className="mt-12 border-t border-sidebar-border/80 pt-8 text-center">
-          <p className="text-xs text-sidebar-foreground/45 sm:text-sm">
+        <div className="border-t border-white/10 pt-8 text-center">
+          <p className="text-xs text-white/45">
             © {new Date().getFullYear()} Escola do Mestre da Moringa. Todos os direitos reservados.
           </p>
         </div>
