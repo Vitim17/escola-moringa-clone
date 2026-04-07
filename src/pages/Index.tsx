@@ -113,6 +113,9 @@ export default function Index() {
   const { user } = useAuth();
   const basicPayUrl = caktoPlanUrl("basic", user?.email);
   const vipPayUrl = caktoPlanUrl("vip", user?.email);
+  const signUpUrl = "/auth?mode=signup";
+  const basicPlanHref = user ? basicPayUrl : signUpUrl;
+  const vipPlanHref = user ? vipPayUrl : signUpUrl;
 
   const proofRef = useRef<HTMLDivElement>(null);
   const ecosystemRef = useRef<HTMLElement>(null);
@@ -418,9 +421,9 @@ export default function Index() {
                 </li>
               </ul>
               <a
-                href={basicPayUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={basicPlanHref}
+                target={user ? "_blank" : undefined}
+                rel={user ? "noopener noreferrer" : undefined}
                 className="mt-8 flex min-h-11 items-center justify-center rounded-lg border-2 border-[#0f2d1a] px-6 py-3.5 text-center text-sm font-semibold text-[#0f2d1a] transition-all hover:bg-[#0f2d1a] hover:text-white sm:min-h-12 sm:py-4 sm:text-base"
               >
                 Assinar Básico
@@ -448,9 +451,9 @@ export default function Index() {
                 ))}
               </ul>
               <a
-                href={vipPayUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={vipPlanHref}
+                target={user ? "_blank" : undefined}
+                rel={user ? "noopener noreferrer" : undefined}
                 className="mt-8 flex min-h-11 items-center justify-center rounded-lg bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-6 py-3.5 text-center text-sm font-bold text-[#0f2d1a] shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl sm:min-h-12 sm:py-4 sm:text-base"
               >
                 Assinar VIP — Melhor Valor
@@ -502,17 +505,17 @@ export default function Index() {
           </p>
           <div className="reveal-on-scroll mt-8 flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:mx-auto sm:mt-10 sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-4">
             <a
-              href={vipPayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={vipPlanHref}
+              target={user ? "_blank" : undefined}
+              rel={user ? "noopener noreferrer" : undefined}
               className="inline-flex min-h-11 items-center justify-center rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-6 py-3.5 text-sm font-bold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-lg sm:min-h-12 sm:px-8 sm:py-4 sm:text-base"
             >
               Assinar VIP — R$97/mês
             </a>
             <a
-              href={basicPayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={basicPlanHref}
+              target={user ? "_blank" : undefined}
+              rel={user ? "noopener noreferrer" : undefined}
               className="inline-flex min-h-11 items-center justify-center rounded border border-white px-6 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-white/10 sm:min-h-12 sm:px-8 sm:py-4 sm:text-base"
             >
               Assinar Básico — R$47/mês

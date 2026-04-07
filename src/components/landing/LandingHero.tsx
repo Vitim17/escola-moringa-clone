@@ -8,6 +8,7 @@ const HERO_BG = heroBg;
 export function LandingHero() {
   const { user } = useAuth();
   const vipPayUrl = caktoPlanUrl("vip", user?.email);
+  const vipCtaHref = user ? vipPayUrl : "/auth?mode=signup";
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -55,9 +56,9 @@ export function LandingHero() {
 
           <div className="reveal-on-scroll mt-8 flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:mx-auto sm:mt-10 sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-4">
             <a
-              href={vipPayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={vipCtaHref}
+              target={user ? "_blank" : undefined}
+              rel={user ? "noopener noreferrer" : undefined}
               className="inline-flex min-h-11 items-center justify-center rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-6 py-3.5 text-sm font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-lg sm:min-h-12 sm:px-8 sm:py-4 sm:text-base"
             >
               Assinar VIP — R$97/mês

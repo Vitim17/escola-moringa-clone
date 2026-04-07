@@ -39,10 +39,10 @@ export function Header() {
         }`}
       >
         <div className="container mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-5">
-          <a href="#" className="flex min-w-0 items-center gap-2 text-white no-underline">
+          <Link to="/" className="flex min-w-0 items-center gap-2 text-white no-underline">
             <i className="fa-solid fa-leaf shrink-0 text-[#c8a84b]" />
             <span className="truncate font-heading text-lg font-bold sm:text-xl">Escola Moringa</span>
-          </a>
+          </Link>
 
           <nav className="hidden items-center gap-6 md:flex">
             <a
@@ -72,18 +72,38 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Link
-              to="/auth"
-              className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
-            >
-              Entrar
-            </Link>
-            <a
-              href="#plans"
-              className="hidden rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-sm font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-md sm:inline-flex"
-            >
-              Assinar Agora
-            </a>
+            {user ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
+                >
+                  Minha área
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="hidden rounded border border-white/40 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 sm:inline-flex"
+                >
+                  Sair
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/auth"
+                  className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
+                >
+                  Entrar
+                </Link>
+                <a
+                  href="#plans"
+                  className="hidden rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-sm font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-md sm:inline-flex"
+                >
+                  Assinar Agora
+                </a>
+              </>
+            )}
             <button
               type="button"
               className="text-2xl text-white md:hidden"
@@ -126,20 +146,44 @@ export function Header() {
               >
                 FAQ
               </a>
-              <Link
-                to="/auth"
-                className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Entrar
-              </Link>
-              <a
-                href="#plans"
-                className="mt-2 rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-center text-sm font-semibold text-[#0f2d1a]"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Assinar Agora
-              </a>
+              {user ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Minha área
+                  </Link>
+                  <button
+                    type="button"
+                    className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      await handleSignOut();
+                    }}
+                  >
+                    Sair
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/auth"
+                    className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Entrar
+                  </Link>
+                  <a
+                    href="#plans"
+                    className="mt-2 rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-center text-sm font-semibold text-[#0f2d1a]"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Assinar Agora
+                  </a>
+                </>
+              )}
             </nav>
           </div>
         )}
