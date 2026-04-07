@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useStudentContext } from "./StudentLayout";
 import { Paywall } from "@/components/Paywall";
 import { AdBanner } from "@/components/advertisements/AdBanner";
+import { ModernVideoPlayer } from "@/components/video/ModernVideoPlayer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,8 +19,6 @@ import {
   Clock,
   CheckCircle2,
   Layers,
-  X,
-  Maximize,
 } from "lucide-react";
 
 interface Module {
@@ -191,40 +190,13 @@ export default function StudentModules() {
       {activeVideo && (
         <Card ref={playerRef} className="overflow-hidden animate-fade-in">
           <CardContent className="p-0">
-            <div className="relative">
-              <div className="aspect-video bg-black">
-                <video
-                  key={activeVideo.id}
-                  src={activeVideo.video_url}
-                  className="w-full h-full"
-                  controls
-                  autoPlay
-                  controlsList="nodownload"
-                  onContextMenu={(e) => e.preventDefault()}
-                />
-              </div>
-              <div className="absolute top-2 right-2 flex gap-1">
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  className="h-8 w-8 bg-black/60 hover:bg-black/80 text-white border-0"
-                  onClick={(e) => { e.stopPropagation(); navigate(`/video/${activeVideo.id}`); }}
-                  title="Abrir player completo"
-                >
-                  <Maximize className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  className="h-8 w-8 bg-black/60 hover:bg-black/80 text-white border-0"
-                  onClick={(e) => { e.stopPropagation(); setActiveVideo(null); }}
-                  title="Fechar player"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-            <div className="p-4 flex items-center gap-3">
+            <ModernVideoPlayer
+              src={activeVideo.video_url}
+              title={activeVideo.title}
+              autoPlay
+              onClose={() => setActiveVideo(null)}
+            />
+            <div className="flex items-center gap-3 p-3 sm:p-4">
               <Play className="h-5 w-5 text-primary flex-shrink-0" />
               <div className="min-w-0">
                 <p className="font-heading font-semibold text-foreground truncate">{activeVideo.title}</p>
@@ -241,7 +213,7 @@ export default function StudentModules() {
 
       {/* Modules */}
       {modules.length === 0 ? (
-        <Card className="p-12 text-center">
+        <Card className="p-8 text-center sm:p-12">
           <Layers className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="font-heading font-semibold text-lg mb-2">Nenhum curso disponível</h3>
           <p className="text-muted-foreground">
@@ -276,7 +248,7 @@ export default function StudentModules() {
                       )}
                       
                       {/* Module Info */}
-                      <div className="flex-1 p-4 md:p-6">
+                      <div className="flex-1 p-3 sm:p-4 md:p-6">
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
@@ -315,7 +287,7 @@ export default function StudentModules() {
                           
                           <div className="flex flex-col items-end gap-2">
                             <div className="text-right">
-                              <span className="text-2xl font-bold text-primary">{progress}%</span>
+                              <span className="text-xl font-bold text-primary sm:text-2xl">{progress}%</span>
                               <p className="text-xs text-muted-foreground">concluído</p>
                             </div>
                             <ChevronRight className={`h-5 w-5 text-muted-foreground transition-transform ${isExpanded ? "rotate-90" : ""}`} />
@@ -330,7 +302,7 @@ export default function StudentModules() {
                 
                 {/* Expanded Content */}
                 {isExpanded && (
-                  <div className="border-t border-border bg-muted/30 p-4 md:p-6 space-y-4 animate-fade-in">
+                  <div className="space-y-4 border-t border-border bg-muted/30 p-3 sm:p-4 md:p-6 animate-fade-in">
                     {content.categories.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-4">
                         Este módulo ainda não possui categorias ou conteúdos.
@@ -387,6 +359,7 @@ export default function StudentModules() {
                                     const videoProgress = getVideoProgress(video);
                                     const isCompleted = videoProgress >= 90;
                                     const isPlaying = activeVideo?.id === video.id;
+                                    const coverImage = video.thumbnail;
                                     
                                     return (
                                       <div
@@ -400,8 +373,8 @@ export default function StudentModules() {
                                         }`}
                                       >
                                         <div className="w-16 h-10 rounded bg-blue-500/10 flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                          {video.thumbnail ? (
-                                            <img src={video.thumbnail} alt={video.title} className="w-full h-full object-cover" />
+                                          {coverImage ? (
+                                            <img src={coverImage} alt={video.title} className="w-full h-full object-cover" />
                                           ) : (
                                             <Play className="h-5 w-5 text-blue-500" />
                                           )}

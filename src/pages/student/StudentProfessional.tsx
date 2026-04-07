@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AdBanner } from "@/components/advertisements/AdBanner";
+import { ModernVideoPlayer } from "@/components/video/ModernVideoPlayer";
 import {
   Leaf,
   Sparkles,
@@ -12,7 +13,6 @@ import {
   GraduationCap,
   Lock,
   Play,
-  X,
   Tag,
   ShoppingCart,
   Clock,
@@ -169,30 +169,12 @@ export default function StudentProfessional() {
       {activeVideo && (
         <Card ref={playerRef} className="overflow-hidden animate-fade-in">
           <CardContent className="p-0">
-            <div className="relative">
-              <div className="aspect-video bg-black max-w-4xl mx-auto">
-                <video
-                  key={activeVideo.id}
-                  src={activeVideo.video_url}
-                  className="w-full h-full"
-                  controls
-                  autoPlay
-                  controlsList="nodownload"
-                  onContextMenu={(e) => e.preventDefault()}
-                />
-              </div>
-              <div className="absolute top-2 right-2">
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  className="h-8 w-8 bg-black/60 hover:bg-black/80 text-white border-0"
-                  onClick={(e) => { e.stopPropagation(); setActiveVideo(null); }}
-                  title="Fechar player"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            <ModernVideoPlayer
+              src={activeVideo.video_url}
+              title={activeVideo.title}
+              autoPlay
+              onClose={() => setActiveVideo(null)}
+            />
             <div className="p-4 flex items-center gap-3">
               <Play className="h-5 w-5 text-primary flex-shrink-0" />
               <div className="min-w-0">
@@ -208,7 +190,7 @@ export default function StudentProfessional() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         {categories.map((cat) => {
           const meta = categoryMeta[cat.title] ?? { icon: GraduationCap, color: "text-primary", bgColor: "bg-primary/10" };
           const Icon = meta.icon;
@@ -219,7 +201,7 @@ export default function StudentProfessional() {
           return (
             <Card key={cat.id} className="overflow-hidden hover:shadow-card-hover transition-shadow">
               <CardContent className="p-0">
-                <div className="p-5 sm:p-6">
+                <div className="p-4 sm:p-6">
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className={`w-12 h-12 rounded-xl ${meta.bgColor} flex items-center justify-center flex-shrink-0`}>
                       <Icon className={`h-6 w-6 ${meta.color}`} />
@@ -237,7 +219,7 @@ export default function StudentProfessional() {
                     )}
                   </div>
 
-                  <h3 className="font-heading font-bold text-lg text-foreground mb-2">
+                  <h3 className="mb-2 font-heading text-base font-bold text-foreground sm:text-lg">
                     {cat.title}
                   </h3>
                   {cat.description && (
@@ -283,6 +265,7 @@ export default function StudentProfessional() {
                       const isPlaying = activeVideo?.id === video.id;
                       const isPurchased = purchasedVideoIds.has(video.id);
                       const payLink = caktoLinks[video.id];
+                      const coverImage = video.thumbnail;
                       return (
                       <div
                         key={video.id}
@@ -297,8 +280,8 @@ export default function StudentProfessional() {
                         } ${isPlaying ? "bg-primary/10 ring-1 ring-primary" : isPurchased ? "bg-card hover:bg-muted" : "bg-card"}`}
                       >
                         <div className="w-14 h-10 rounded bg-blue-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                          {video.thumbnail ? (
-                            <img src={video.thumbnail} alt={video.title} className="w-full h-full object-cover" />
+                          {coverImage ? (
+                            <img src={coverImage} alt={video.title} className="w-full h-full object-cover" />
                           ) : (
                             <Play className="h-5 w-5 text-blue-500" />
                           )}
@@ -366,7 +349,7 @@ export default function StudentProfessional() {
         {/* Negócios com Moringa — estático, ainda sem conteúdo */}
         <Card className="overflow-hidden hover:shadow-card-hover transition-shadow">
           <CardContent className="p-0">
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className={`w-12 h-12 rounded-xl ${comingSoonCourse.bgColor} flex items-center justify-center flex-shrink-0`}>
                   <comingSoonCourse.icon className={`h-6 w-6 ${comingSoonCourse.color}`} />

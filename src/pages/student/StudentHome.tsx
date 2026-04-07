@@ -13,12 +13,13 @@ import {
   BookOpen,
   Play,
   Clock,
-  ArrowRight,
   Target,
   CheckCircle2,
   Sparkles,
   Eye,
   Calendar,
+  ShoppingCart,
+  Lock,
 } from "lucide-react";
 
 interface Video {
@@ -58,6 +59,12 @@ const mockAulas = [
   { dia: 2, mes: "ABR", titulo: "Processamento da Moringa" },
 ];
 
+const professionalCaktoLinks: Record<string, string> = {
+  "8a2b73d3-cdc0-45d2-9742-d99ac229f8b0": "https://pay.cakto.com.br/365iswb_834500",
+  "ec7388f9-a9d9-47db-83dc-eb8abb4adad6": "https://pay.cakto.com.br/ok6nyq5_834509",
+  "96d70a0c-48e0-4a88-ac34-1b4767fa2357": "https://pay.cakto.com.br/sn7kzxj_834514",
+};
+
 export default function StudentHome() {
   const { user } = useAuth();
   const reducedMotion = useReducedMotion();
@@ -71,6 +78,7 @@ export default function StudentHome() {
   const [recentVideos, setRecentVideos] = useState<Video[]>([]);
   const [recentEbooks, setRecentEbooks] = useState<Ebook[]>([]);
   const [videoProgress, setVideoProgress] = useState<Record<string, { position: number; completed: boolean }>>({});
+  const [purchasedProfessionalVideoIds, setPurchasedProfessionalVideoIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   const formatTimestamp = (seconds: number): string => {
@@ -87,11 +95,12 @@ export default function StudentHome() {
     const fetchData = async () => {
       if (!user) return;
       try {
-        const [videosRes, ebooksRes, accessRes, loginDaysRes] = await Promise.all([
+        const [videosRes, ebooksRes, accessRes, loginDaysRes, purchasesRes] = await Promise.all([
           supabase.from("videos").select("*").eq("is_active", true).order("created_at", { ascending: false }).limit(4),
           supabase.from("ebooks").select("*").eq("is_active", true).order("created_at", { ascending: false }).limit(4),
           supabase.from("user_content_access").select("video_id, ebook_id, last_position, completed").eq("user_id", user.id),
           supabase.from("user_login_days").select("login_date").eq("user_id", user.id).order("login_date", { ascending: false }),
+          supabase.from("professional_purchases" as any).select("video_id").eq("user_id", user.id).eq("status", "paid"),
         ]);
         const [totalVideosRes, totalEbooksRes] = await Promise.all([
           supabase.from("videos").select("id", { count: "exact", head: true }).eq("is_active", true),
@@ -112,6 +121,9 @@ export default function StudentHome() {
           });
           setVideoProgress(progressMap);
         }
+        setPurchasedProfessionalVideoIds(
+          new Set((purchasesRes.data ?? []).map((p: { video_id: string }) => p.video_id))
+        );
         const watchedVideos = accessRes.data?.filter((a) => a.video_id && a.completed).length || 0;
         const readEbooks = accessRes.data?.filter((a) => a.ebook_id && a.completed).length || 0;
         const loginDates = new Set((loginDaysRes.data || []).map((r) => r.login_date));
@@ -157,6 +169,9 @@ export default function StudentHome() {
   const firstName = user?.user_metadata?.full_name?.split(" ")[0] || "Aluno";
   const hasAnyContent = stats.totalVideos > 0 || stats.totalEbooks > 0;
   const firstInProgressVideo = recentVideos.find((v) => {
+    const payLink = professionalCaktoLinks[v.id];
+    const isLocked = Boolean(payLink && !purchasedProfessionalVideoIds.has(v.id));
+    if (isLocked) return false;
     const info = getVideoInfo(v.id);
     return info.position > 0 && !info.completed;
   });
@@ -177,12 +192,12 @@ export default function StudentHome() {
               backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
             }}
           />
-          <CardContent className="p-6 md:p-10 relative">
+          <CardContent className="relative p-4 sm:p-6 md:p-10">
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="h-4 w-4 text-accent" aria-hidden />
               <span className="text-sm font-medium text-primary-foreground/90">Olá, {firstName}!</span>
             </div>
-            <h1 className="font-heading text-2xl md:text-4xl font-bold mb-2 leading-tight">
+            <h1 className="mb-2 font-heading text-xl font-bold leading-tight sm:text-2xl md:text-4xl">
               Sua Jornada de Aprendizado Premium
             </h1>
             <p className="text-primary-foreground/80 text-sm md:text-base max-w-2xl mb-6">
@@ -256,12 +271,12 @@ export default function StudentHome() {
 
       <AdBanner position="top_banner" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           {/* Continuar Assistindo */}
           <motion.section variants={reducedMotion ? undefined : staggerItem} transition={transition}>
             <Card className="rounded-xl">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <SectionHeader
                   icon={<Play className="h-5 w-5" />}
                   title="Continuar Assistindo"
@@ -278,25 +293,65 @@ export default function StudentHome() {
                     className="mt-4"
                   />
                 ) : (
-                  <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1 snap-x scrollbar-thin">
+                  <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 snap-x scrollbar-thin sm:gap-4">
                     {recentVideos.map((video) => {
                       const info = getVideoInfo(video.id);
                       const hasProgress = info.position > 0;
+                      const coverImage = video.thumbnail;
+                      const payLink = professionalCaktoLinks[video.id];
+                      const isLocked = Boolean(payLink && !purchasedProfessionalVideoIds.has(video.id));
                       const progressPercent =
                         video.duration_minutes && info.position > 0
                           ? Math.min((info.position / (video.duration_minutes * 60)) * 100, 100)
                           : 0;
+                      if (isLocked) {
+                        return (
+                          <div
+                            key={video.id}
+                            className="group min-h-[44px] w-44 flex-shrink-0 snap-start rounded-xl sm:w-56"
+                            aria-label={`Curso bloqueado: ${video.title}`}
+                          >
+                            <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-muted">
+                              {coverImage ? (
+                                <img
+                                  src={coverImage}
+                                  alt=""
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
+                                  <Play className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
+                                <div className="px-2 py-1 rounded-md text-xs font-semibold bg-black/70 text-white flex items-center gap-1">
+                                  <Lock className="h-3 w-3" aria-hidden />
+                                  Bloqueado
+                                </div>
+                              </div>
+                            </div>
+                            <p className="mt-2 text-sm font-medium text-foreground truncate">{video.title}</p>
+                            <Button asChild size="sm" variant="outline" className="mt-2 h-8 w-full text-xs border-amber-500/40 text-amber-700 hover:bg-amber-500/10">
+                              <a href={`${payLink}?email=${encodeURIComponent(user?.email ?? "")}`} target="_blank" rel="noopener noreferrer">
+                                <ShoppingCart className="h-3 w-3" aria-hidden />
+                                Comprar
+                              </a>
+                            </Button>
+                          </div>
+                        );
+                      }
                       return (
                         <Link
                           key={video.id}
                           to={`/video/${video.id}`}
-                          className="group flex-shrink-0 w-56 snap-start focus-ring rounded-xl min-h-[44px]"
+                          className="group min-h-[44px] w-44 flex-shrink-0 snap-start rounded-xl focus-ring sm:w-56"
                           aria-label={`Assistir: ${video.title}`}
                         >
                           <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-muted">
-                            {video.thumbnail ? (
+                            {coverImage ? (
                               <img
-                                src={video.thumbnail}
+                                src={coverImage}
                                 alt=""
                                 loading="lazy"
                                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -353,7 +408,7 @@ export default function StudentHome() {
           {/* Aulas Próximas — timeline imersiva */}
           <motion.section variants={reducedMotion ? undefined : staggerItem} transition={transition}>
             <Card className="rounded-xl">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <SectionHeader icon={<Calendar className="h-5 w-5" />} title="Aulas Próximas" />
                 <div className="relative mt-4 pl-6 border-l-2 border-primary/20 space-y-0">
                   {mockAulas.map((aula, idx) => (
@@ -379,7 +434,7 @@ export default function StudentHome() {
           {/* Recursos Recomendados */}
           <motion.section variants={reducedMotion ? undefined : staggerItem} transition={transition}>
             <Card className="rounded-xl">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <SectionHeader
                   icon={<BookOpen className="h-5 w-5" />}
                   title="Recursos Recomendados"

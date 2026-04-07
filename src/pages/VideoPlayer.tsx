@@ -464,7 +464,7 @@ export default function VideoPlayer() {
           </Button>
         </div>
 
-        <div className="max-w-5xl mx-auto">
+        <div className="mx-auto max-w-5xl px-2 sm:px-4">
           <div id="video-top">
             <div className="aspect-video bg-foreground relative" onContextMenu={(e) => e.preventDefault()}>
               {isEmbedUrl ? (
@@ -579,13 +579,13 @@ export default function VideoPlayer() {
               )}
             </div>
 
-            <div className="p-3 sm:p-4 lg:p-6 border-b border-border">
-              <div className="flex items-start gap-3 sm:gap-4">
+            <div className="border-b border-border p-3 sm:p-4 lg:p-6">
+              <div className="flex items-start gap-2.5 sm:gap-4">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <Play className="h-5 w-5 sm:h-6 sm:w-6 text-primary" aria-hidden />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-heading text-base sm:text-xl font-bold text-foreground">{video.title}</h2>
+                  <h2 className="font-heading text-[0.95rem] font-bold text-foreground sm:text-xl">{video.title}</h2>
                   {video.duration_minutes && (
                     <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                       <Clock className="h-4 w-4" aria-hidden />

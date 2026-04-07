@@ -42,7 +42,7 @@ export function LessonTimeline({
         aria-valuemax={durationSeconds}
         aria-valuenow={currentTime}
         tabIndex={0}
-        className="relative h-2 w-full rounded-full overflow-hidden bg-muted cursor-pointer group"
+        className="relative h-2 w-full cursor-pointer rounded-full bg-white/25"
         onClick={handleClick}
         onKeyDown={(e) => {
           const step = 10;
@@ -59,6 +59,12 @@ export function LessonTimeline({
         <div
           className="absolute inset-y-0 left-0 bg-accent transition-all"
           style={{ width: `${progressPercent}%` }}
+        />
+        {/* Handle */}
+        <span
+          className="absolute top-1/2 z-20 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_2px_rgba(255,255,255,0.35)]"
+          style={{ left: `calc(${progressPercent}% - 6px)` }}
+          aria-hidden
         />
         {/* Chapter markers */}
         {chapters.map((ch) => {

@@ -502,7 +502,7 @@ export default function AdminVideos() {
                 <Input
                   id="thumbnail_file"
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.tif,.tiff,.avif,.heic,.heif"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleThumbnailUpload(file);
@@ -511,6 +511,9 @@ export default function AdminVideos() {
                 />
                 {uploadingThumbnail && <Loader2 className="h-4 w-4 animate-spin" />}
               </div>
+              <p className="text-xs text-muted-foreground">
+                Aceita qualquer formato de imagem compatível com o navegador.
+              </p>
               {formData.thumbnail && (
                 <img src={formData.thumbnail} alt="Thumbnail" className="h-20 w-auto rounded mt-1" />
               )}

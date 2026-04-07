@@ -265,11 +265,12 @@ export default function StudentVideos() {
             }
           />
         ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {filteredVideos.map((video) => {
               const progress = getProgressPercentage(video);
               const isCompleted = isVideoCompleted(video);
               const hasProgress = progress > 0 || isCompleted;
+              const coverImage = video.thumbnail;
               const watchedPosition = getWatchedPosition(video);
               const categoryName = getCategoryName(video.category_id);
               const remainingMins = video.duration_minutes
@@ -286,9 +287,9 @@ export default function StudentVideos() {
                     onClick={() => navigate(`/video/${video.id}`)}
                   >
                     <div className="relative aspect-video bg-muted">
-                      {video.thumbnail ? (
+                      {coverImage ? (
                         <img
-                          src={video.thumbnail}
+                          src={coverImage}
                           alt=""
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
@@ -327,7 +328,7 @@ export default function StudentVideos() {
                         </div>
                       </div>
                     </div>
-                    <CardContent className="p-4">
+                    <CardContent className="p-3 sm:p-4">
                       {categoryName && (
                         <Badge variant="outline" className="mb-2 text-xs">
                           {categoryName}
@@ -372,6 +373,7 @@ export default function StudentVideos() {
               const progress = getProgressPercentage(video);
               const isCompleted = isVideoCompleted(video);
               const hasProgress = progress > 0 || isCompleted;
+              const coverImage = video.thumbnail;
               const watchedPosition = getWatchedPosition(video);
               const categoryName = getCategoryName(video.category_id);
               return (
@@ -384,11 +386,11 @@ export default function StudentVideos() {
                     className="group cursor-pointer hover:shadow-card-hover transition-all"
                     onClick={() => navigate(`/video/${video.id}`)}
                   >
-                    <CardContent className="p-4 flex items-center gap-4 min-h-[44px]">
-                      <div className="w-32 h-20 rounded-lg bg-muted overflow-hidden flex-shrink-0 relative">
-                        {video.thumbnail ? (
+                    <CardContent className="flex min-h-[44px] items-center gap-3 p-3 sm:gap-4 sm:p-4">
+                      <div className="relative h-16 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted sm:h-20 sm:w-32">
+                        {coverImage ? (
                           <img
-                            src={video.thumbnail}
+                            src={coverImage}
                             alt=""
                             className="w-full h-full object-cover"
                           />
