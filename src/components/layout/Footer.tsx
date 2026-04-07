@@ -4,8 +4,8 @@ import logoImg from "@/assets/Icone_da_empresa-removebg-preview.png";
 export function Footer() {
   return (
     <footer className="bg-[#0a1f12] text-white/70">
-      <div className="container mx-auto max-w-[1200px] px-5 pb-8 pt-20">
-        <div className="mb-16 grid grid-cols-1 gap-10 md:grid-cols-4 md:gap-8">
+      <div className="container mx-auto max-w-[1200px] px-4 pb-8 pt-12 sm:px-5 md:pt-16 lg:pt-20">
+        <div className="mb-10 grid grid-cols-1 gap-8 md:mb-16 md:grid-cols-4 md:gap-8">
           {/* Brand */}
           <div className="md:col-span-2 lg:col-span-1">
             <Link to="/" className="flex items-center gap-3">

@@ -38,10 +38,10 @@ export function Header() {
             : "bg-transparent py-5"
         }`}
       >
-        <div className="container mx-auto flex max-w-[1200px] items-center justify-between px-5">
-          <a href="#" className="flex items-center gap-2 text-white no-underline">
-            <i className="fa-solid fa-leaf text-[#c8a84b]" />
-            <span className="font-heading text-xl font-bold">Escola Moringa</span>
+        <div className="container mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-5">
+          <a href="#" className="flex min-w-0 items-center gap-2 text-white no-underline">
+            <i className="fa-solid fa-leaf shrink-0 text-[#c8a84b]" />
+            <span className="truncate font-heading text-lg font-bold sm:text-xl">Escola Moringa</span>
           </a>
 
           <nav className="hidden items-center gap-6 md:flex">

@@ -18,22 +18,22 @@ export function LandingMap() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="bg-[#0f2d1a] py-20 text-white md:py-24">
-      <div className="container mx-auto max-w-[1200px] px-5">
-        <div className="mb-12 text-center">
+    <section ref={sectionRef} className="bg-[#0f2d1a] py-12 text-white md:py-20 lg:py-24">
+      <div className="container mx-auto max-w-[1200px] px-4 sm:px-5">
+        <div className="mb-8 text-center md:mb-12">
           <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
             Alcance Nacional
           </span>
-          <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold sm:text-4xl">
+          <h2 className="reveal-on-scroll mt-4 font-heading text-2xl font-bold sm:text-3xl md:text-4xl">
             Clientes em todo o Brasil
           </h2>
-          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl text-lg text-white/75">
+          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl px-1 text-sm text-white/75 sm:text-base md:text-lg">
             De Norte a Sul, produtores, técnicos e investidores já aplicam o método Agromoringa em
             suas propriedades.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
           <div className="reveal-on-scroll">
             <img
               src={MAP_IMG}
@@ -44,7 +44,7 @@ export function LandingMap() {
           </div>
 
           <div className="reveal-on-scroll space-y-8">
-            <p className="text-base leading-relaxed text-white/85">
+            <p className="text-sm leading-relaxed text-white/85 sm:text-base">
               Nossa base de clientes está distribuída em{" "}
               <strong className="text-white">todos os estados brasileiros</strong>, com maior
               concentração nas regiões Centro-Oeste, Nordeste, Sudeste e Sul — onde a moringa

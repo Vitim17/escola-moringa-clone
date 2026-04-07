@@ -124,7 +124,7 @@ export function LandingPricing({ basicHref, vipHref }: LandingPricingProps) {
           </div>
           <div className="mt-5 flex items-baseline gap-2">
             <span className="font-heading text-3xl font-bold tracking-tight text-primary tabular-nums sm:text-4xl">
-              R$37
+              R$47
             </span>
             <span className="text-sm text-foreground/60">/mês</span>
           </div>
@@ -142,10 +142,10 @@ export function LandingPricing({ basicHref, vipHref }: LandingPricingProps) {
           <Button asChild variant="outline" size="lg" className="mt-8 w-full border-2 border-border min-h-12">
             {basicHref.startsWith("http") ? (
               <a href={basicHref} target="_blank" rel="noopener noreferrer">
-                Assinar Básico — R$37/mês
+                Assinar Básico — R$47/mês
               </a>
             ) : (
-              <Link to={basicHref}>Assinar Básico — R$37/mês</Link>
+              <Link to={basicHref}>Assinar Básico — R$47/mês</Link>
             )}
           </Button>
         </div>

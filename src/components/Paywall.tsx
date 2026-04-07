@@ -1,8 +1,8 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Lock, Crown, ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { caktoPlanUrl } from "@/lib/checkout";
 
 interface PaywallProps {
   title?: string;
@@ -15,12 +15,8 @@ export function Paywall({
 }: PaywallProps) {
   const { user } = useAuth();
 
-  const basicLink = user
-    ? `https://pay.cakto.com.br/33pyxkf_823679?email=${encodeURIComponent(user.email ?? "")}`
-    : "/auth?mode=signup";
-  const vipLink = user
-    ? `https://pay.cakto.com.br/3eu5prs_834707?email=${encodeURIComponent(user.email ?? "")}`
-    : "/auth?mode=signup";
+  const basicLink = user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup";
+  const vipLink = user ? caktoPlanUrl("vip", user.email) : "/auth?mode=signup";
 
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
@@ -43,7 +39,7 @@ export function Paywall({
               className="flex items-center justify-center gap-2 w-full rounded-xl bg-primary text-primary-foreground font-semibold py-3 px-4 hover:opacity-90 transition-opacity"
             >
               <Crown className="h-4 w-4" />
-              Plano Básico — R$ 37,00/mês
+              Plano Básico — R$ 47,00/mês
               <ArrowRight className="h-4 w-4" />
             </a>
 

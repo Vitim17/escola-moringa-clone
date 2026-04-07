@@ -193,9 +193,9 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="flex min-h-dvh overflow-x-clip bg-background">
       {/* Left side - Form */}
-      <div className="flex-1 flex flex-col justify-center px-6 py-12 lg:px-8">
+      <div className="flex flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="sm:mx-auto sm:w-full sm:max-w-md" style={{ perspective: 1600 }}>
           <Link
             to="/"

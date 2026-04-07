@@ -56,22 +56,22 @@ export function LandingGallery() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="bg-[#f8f6f0] py-20 md:py-24">
-      <div className="container mx-auto max-w-[1200px] px-5">
-        <div className="mb-12 text-center">
+    <section ref={sectionRef} className="bg-[#f8f6f0] py-12 md:py-20 lg:py-24">
+      <div className="container mx-auto max-w-[1200px] px-4 sm:px-5">
+        <div className="mb-8 text-center md:mb-12">
           <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
             Formação Viva
           </span>
-          <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+          <h2 className="reveal-on-scroll mt-4 font-heading text-2xl font-bold text-[#1c1c1c] sm:text-3xl md:text-4xl">
             Da lavoura ao palco internacional
           </h2>
-          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl text-lg text-[#1c1c1c]/70">
+          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl px-1 text-sm text-[#1c1c1c]/70 sm:text-base md:text-lg">
             Arthur e a equipe Agromoringa levam o método para o campo, para conferências nacionais e
             ao circuito internacional da moringa.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4 md:gap-5">
           {GALLERY_ITEMS.map((item) => (
             <div
               key={item.caption}

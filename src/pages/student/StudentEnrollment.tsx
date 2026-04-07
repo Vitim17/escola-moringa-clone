@@ -39,6 +39,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
+import { caktoPlanUrl } from "@/lib/checkout";
 
 type TutorRequestStatus = "none" | "pending" | "approved";
 type SaveState = "idle" | "saving" | "saved";
@@ -259,7 +260,7 @@ export default function StudentEnrollment() {
             </div>
             {!subscription && (
               <Button asChild size="sm" variant="outline">
-                <a href="https://pay.cakto.com.br/34a972k" target="_blank" rel="noopener noreferrer">
+                <a href={caktoPlanUrl("basic", user?.email)} target="_blank" rel="noopener noreferrer">
                   Assinar agora
                 </a>
               </Button>

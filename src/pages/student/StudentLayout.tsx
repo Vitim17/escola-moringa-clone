@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { caktoPlanUrl } from "@/lib/checkout";
 import logoImg from "@/assets/Icone_da_empresa-removebg-preview.png";
 
 const menuItems = [
@@ -255,7 +256,7 @@ export default function StudentLayout() {
                   Assine um plano para acessar todos os cursos e conteúdos da escola.
                 </p>
                 <a
-                  href={user ? `https://pay.cakto.com.br/33pyxkf_823679?email=${encodeURIComponent(user.email ?? "")}` : "/auth?mode=signup"}
+                  href={user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup"}
                   target={user ? "_blank" : undefined}
                   rel={user ? "noopener noreferrer" : undefined}
                   className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold py-2 hover:opacity-90 transition-opacity"
@@ -269,7 +270,7 @@ export default function StudentLayout() {
           {activePlan === null && sidebarCollapsed && (
             <div className="flex justify-center mt-3">
               <a
-                href={user ? `https://pay.cakto.com.br/33pyxkf_823679?email=${encodeURIComponent(user.email ?? "")}` : "/auth?mode=signup"}
+                href={user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup"}
                 target={user ? "_blank" : undefined}
                 rel={user ? "noopener noreferrer" : undefined}
                 title="Assinar plano"

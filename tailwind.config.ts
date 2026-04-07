@@ -7,6 +7,7 @@ export default {
   theme: {
     container: {
       center: true,
+      /* Mobile-first: base = telefone; sm+ aumenta respiro horizontal */
       padding: {
         DEFAULT: "1rem",
         sm: "1.25rem",

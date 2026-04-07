@@ -46,16 +46,16 @@ export function LandingSocialLinks() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="border-t border-[#e5e5e5] bg-white py-16 md:py-20">
-      <div className="container mx-auto max-w-[1200px] px-5">
-        <div className="mb-10 text-center">
+    <section ref={sectionRef} className="border-t border-[#e5e5e5] bg-white py-12 md:py-16 lg:py-20">
+      <div className="container mx-auto max-w-[1200px] px-4 sm:px-5">
+        <div className="mb-8 text-center sm:mb-10">
           <span className="text-xs font-semibold uppercase tracking-[2px] text-[#c8a84b]">
             Siga e Acompanhe
           </span>
-          <h2 className="reveal-on-scroll mt-4 font-heading text-3xl font-bold text-[#1c1c1c] sm:text-4xl">
+          <h2 className="reveal-on-scroll mt-4 font-heading text-2xl font-bold text-[#1c1c1c] sm:text-3xl md:text-4xl">
             Estamos onde o agro acontece
           </h2>
-          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl text-base text-[#1c1c1c]/70">
+          <p className="reveal-on-scroll mx-auto mt-4 max-w-2xl px-1 text-sm text-[#1c1c1c]/70 sm:text-base">
             Conteúdo técnico, bastidores do campo e atualizações do mercado da moringa — toda semana
             nas redes.
           </p>
@@ -68,7 +68,7 @@ export function LandingSocialLinks() {
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`reveal-on-scroll flex items-center gap-4 rounded-xl ${link.bgColor} p-5 text-white shadow-md transition-all hover:-translate-y-1 hover:shadow-lg`}
+              className={`reveal-on-scroll flex min-h-[3.25rem] items-center gap-3 rounded-xl ${link.bgColor} p-4 text-white shadow-md transition-all hover:-translate-y-1 hover:shadow-lg sm:min-h-0 sm:gap-4 sm:p-5`}
             >
               <i className={`${link.icon} text-2xl`} />
               <div>
