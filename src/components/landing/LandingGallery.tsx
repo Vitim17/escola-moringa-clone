@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import imgEventoProdutores from "@/assets/Evento com produtores parceiros.jpg";
 import imgDiaCampo from "@/assets/dia-de-campo.jpg";
-import imgPesquisaIndia from "@/assets/pesquisa-india-2022.jpg";
+import imgPesquisaIndia from "@/assets/International Moringa Fair 2022.jpg";
 import imgArtur from "@/assets/artur-lavoura.jpg";
 import imgPalestra from "@/assets/palestra-tecnica.jpg";
 import imgSilagem from "@/assets/silagem-moringa.jpg";
@@ -8,36 +9,36 @@ import imgPlantacao from "@/assets/plantacao-agromoringa.jpg";
 
 const GALLERY_ITEMS = [
   {
-    src: imgDiaCampo,
-    caption: "Evento com produtores parceiros",
+    src: imgEventoProdutores,
+    caption: "📍 Evento com produtores parceiros",
   },
   {
     src: imgPesquisaIndia,
-    caption: "International Moringa Fair 2022",
+    caption: "🌍 International Moringa Fair 2022",
   },
   {
     src: imgArtur,
-    caption: "Arthur na lavoura Agromoringa",
+    caption: "🌱 Arthur na lavoura Agromoringa",
   },
   {
     src: imgPalestra,
-    caption: "Palestra técnica nacional",
+    caption: "🎤 Palestra técnica nacional",
   },
   {
     src: imgDiaCampo,
-    caption: "Dia de campo com produtores",
+    caption: "🤝 Dia de campo com produtores",
   },
   {
     src: imgSilagem,
-    caption: "Silagem de Moringa Agromoringa",
+    caption: "🌿 Silagem de Moringa Agromoringa",
   },
   {
     src: imgPesquisaIndia,
-    caption: "Pesquisa moringa India 2022",
+    caption: "🌍 Pesquisa moringa India 2022",
   },
   {
     src: imgPlantacao,
-    caption: "Plantação Agromoringa — PI",
+    caption: "🌳 Plantação Agromoringa — PI",
   },
 ];
 
@@ -71,22 +72,30 @@ export function LandingGallery() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4 md:gap-5">
-          {GALLERY_ITEMS.map((item) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {GALLERY_ITEMS.map((item, index) => (
             <div
               key={item.caption}
-              className="reveal-on-scroll group relative overflow-hidden rounded-xl shadow-md"
+              className={`reveal-on-scroll group relative overflow-hidden rounded-2xl shadow-[0_10px_28px_-16px_rgba(0,0,0,0.5)] ${
+                index === 0 ? "sm:row-span-2" : ""
+              }`}
             >
-              <div className="aspect-square overflow-hidden">
+              <div
+                className={`overflow-hidden bg-[#d9d9d9] ${
+                  index === 0 ? "aspect-[4/5] sm:aspect-auto sm:h-full" : "aspect-[16/10]"
+                }`}
+              >
                 <img
                   src={item.src}
                   alt={item.caption}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   loading="lazy"
                 />
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-8">
-                <p className="text-xs font-medium text-white sm:text-sm">{item.caption}</p>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/78 via-black/45 to-transparent px-3 pb-3 pt-8">
+                <p className="text-[13px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)] sm:text-sm">
+                  {item.caption}
+                </p>
               </div>
             </div>
           ))}
