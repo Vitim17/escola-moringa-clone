@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { IconBadge } from "./IconBadge";
 
 export interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
@@ -30,18 +31,13 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         role="status"
         aria-label={title}
         className={cn(
-          "flex flex-col items-center justify-center rounded-xl border border-border bg-muted/30 px-6 py-10 text-center",
+          "premium-noise flex flex-col items-center justify-center rounded-2xl border border-border bg-card/55 px-6 py-10 text-center shadow-card backdrop-blur-md",
           className
         )}
         {...props}
       >
         {icon && (
-          <div
-            className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
-            aria-hidden
-          >
-            {icon}
-          </div>
+          <IconBadge icon={icon} size="lg" variant="purple" className="mb-4" />
         )}
         <h3 className="font-heading text-lg font-semibold text-foreground mb-1">
           {title}

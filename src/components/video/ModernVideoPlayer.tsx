@@ -107,7 +107,7 @@ export function ModernVideoPlayer({ src, title, autoPlay = false, onClose, onExp
           onClick={(e) => seek(e.clientX, e.currentTarget)}
         >
           <div className="absolute inset-y-0 left-0 rounded-full bg-white/30" style={{ width: `${bufferedPercent}%` }} />
-          <div className="absolute inset-y-0 left-0 rounded-full bg-emerald-400" style={{ width: `${progressPercent}%` }} />
+          <div className="absolute inset-y-0 left-0 rounded-full bg-brand-cyan" style={{ width: `${progressPercent}%` }} />
           <span
             className="absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow"
             style={{ left: `calc(${progressPercent}% - 6px)` }}

@@ -1,8 +1,6 @@
-import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
-import { Lock, Crown, ArrowRight, Sparkles } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Link } from "react-router-dom";
-import { caktoPlanUrl } from "@/lib/checkout";
 
 interface PaywallProps {
   title?: string;
@@ -10,17 +8,12 @@ interface PaywallProps {
 }
 
 export function Paywall({
-  title = "Conteúdo exclusivo para assinantes",
-  description = "Assine um plano para acessar todos os cursos, vídeos e livros eletrônicos da Escola Moringa.",
+  title = "Conteúdo indisponível para seu perfil",
+  description = "Fale com o administrador para liberar o acesso a este conteúdo.",
 }: PaywallProps) {
-  const { user } = useAuth();
-
-  const basicLink = user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup";
-  const vipLink = user ? caktoPlanUrl("vip", user.email) : "/auth?mode=signup";
-
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <Card className="max-w-lg w-full border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-amber-500/5">
+      <Card className="max-w-lg w-full border border-brand-blue/20 bg-gradient-card">
         <CardContent className="p-8 text-center space-y-6">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
             <Lock className="h-8 w-8 text-primary" />
@@ -31,34 +24,10 @@ export function Paywall({
             <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <a
-              href={basicLink}
-              target={user ? "_blank" : undefined}
-              rel={user ? "noopener noreferrer" : undefined}
-              className="flex items-center justify-center gap-2 w-full rounded-xl bg-primary text-primary-foreground font-semibold py-3 px-4 hover:opacity-90 transition-opacity"
-            >
-              <Crown className="h-4 w-4" />
-              Plano Básico — R$ 47,00/mês
-              <ArrowRight className="h-4 w-4" />
-            </a>
-
-            <a
-              href={vipLink}
-              target={user ? "_blank" : undefined}
-              rel={user ? "noopener noreferrer" : undefined}
-              className="flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold py-3 px-4 hover:opacity-90 transition-opacity"
-            >
-              <Sparkles className="h-4 w-4" />
-              Plano VIP — R$ 97,00/mês
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-
           <p className="text-xs text-muted-foreground">
-            Já assinou?{" "}
-            <Link to="/dashboard/matricula" className="text-primary font-medium hover:underline">
-              Verifique sua matrícula
+            Já faz parte da sua empresa?{" "}
+            <Link to="/escola/perfil" className="text-primary font-medium hover:underline">
+              Verifique seu perfil corporativo
             </Link>
           </p>
         </CardContent>

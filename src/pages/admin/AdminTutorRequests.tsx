@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap, UserCheck, UserX } from "lucide-react";
+import { EmptyState } from "@/components/ds";
 
 interface PendingTutor {
   id: string;
@@ -55,6 +56,7 @@ export default function AdminTutorRequests() {
   }, []);
 
   const handleApprove = async (profile: PendingTutor) => {
+    if (!confirm(`Aprovar ${profile.full_name || profile.email} como tutor?`)) return;
     setActingId(profile.id);
     try {
       const { error } = await supabase
@@ -85,6 +87,7 @@ export default function AdminTutorRequests() {
   };
 
   const handleReject = async (profile: PendingTutor) => {
+    if (!confirm("Rejeitar solicitação de tutor?")) return;
     setActingId(profile.id);
     try {
       const { error } = await supabase
@@ -144,9 +147,11 @@ export default function AdminTutorRequests() {
         </CardHeader>
         <CardContent>
           {pending.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-8 text-center">
-              Quando um aluno solicitar ser tutor, ele aparecerá aqui.
-            </p>
+            <EmptyState
+              icon={GraduationCap}
+              title="Nenhuma solicitação pendente"
+              description="Quando um colaborador solicitar ser tutor, ele aparecerá aqui."
+            />
           ) : (
             <div className="overflow-x-auto">
             <Table className="min-w-[500px]">

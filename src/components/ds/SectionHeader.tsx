@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { IconBadge } from "./IconBadge";
 
 export interface SectionHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
@@ -24,7 +25,7 @@ const SectionHeader = React.forwardRef<HTMLDivElement, SectionHeaderProps>(
         {...props}
       >
         <h2 className="font-heading text-lg font-semibold text-foreground flex items-center gap-2">
-          {icon && <span className="text-primary" aria-hidden>{icon}</span>}
+          {icon && <IconBadge icon={icon} size="sm" variant="cyan" />}
           {title}
         </h2>
         {actionHref && (

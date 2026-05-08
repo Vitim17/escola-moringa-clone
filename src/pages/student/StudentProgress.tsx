@@ -6,32 +6,31 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  BookOpen,
-  Play,
-  Target,
+  BookOpenCheck,
+  CirclePlay,
+  Gauge,
   TrendingUp,
   Award,
-  Clock,
+  Clock3,
   CheckCircle2,
   Star,
-  Flame,
-  Calendar,
+  Medal,
   ArrowRight,
+  MonitorPlay,
 } from "lucide-react";
-import { SkeletonList } from "@/components/ds";
+import { IconBadge, SkeletonList } from "@/components/ds";
 import { motionConfig } from "@/lib/motionVariants";
 
 interface Stats {
-  totalVideos: number;
-  totalEbooks: number;
-  watchedVideos: number;
-  readEbooks: number;
-  totalWatchTime: number;
+  totalLessons: number;
+  completedLessons: number;
+  totalCourses: number;
+  completedCourses: number;
 }
 
 interface RecentActivity {
   id: string;
-  type: "video" | "ebook";
+  type: "video" | "material";
   title: string;
   timestamp: string;
   completed: boolean;
@@ -51,11 +50,10 @@ interface Achievement {
 export default function StudentProgress() {
   const { user } = useAuth();
   const [stats, setStats] = useState<Stats>({
-    totalVideos: 0,
-    totalEbooks: 0,
-    watchedVideos: 0,
-    readEbooks: 0,
-    totalWatchTime: 0,
+    totalLessons: 0,
+    completedLessons: 0,
+    totalCourses: 0,
+    completedCourses: 0,
   });
   const [loading, setLoading] = useState(true);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
@@ -65,65 +63,72 @@ export default function StudentProgress() {
       if (!user) return;
 
       try {
-        const [videosRes, ebooksRes, accessRes] = await Promise.all([
-          supabase.from("videos").select("id, title, duration_minutes").eq("is_active", true),
-          supabase.from("ebooks").select("id, title").eq("is_active", true),
-          supabase
-            .from("user_content_access")
-            .select("video_id, ebook_id, last_position, completed, granted_at")
-            .eq("user_id", user.id)
-            .order("granted_at", { ascending: false }),
+        const { data: enrollments } = await supabase
+          .from("enrollments")
+          .select("course_id")
+          .eq("user_id", user.id)
+          .eq("status", "active");
+        const courseIds = (enrollments ?? []).map((e) => e.course_id);
+        if (courseIds.length === 0) {
+          setStats({
+            totalLessons: 0,
+            completedLessons: 0,
+            totalCourses: 0,
+            completedCourses: 0,
+          });
+          setRecentActivity([]);
+          setLoading(false);
+          return;
+        }
+
+        const [moduleRes, lessonRes] = await Promise.all([
+          supabase.from("modules").select("id, course_id").in("course_id", courseIds).eq("is_active", true),
+          supabase.from("lessons").select("id, module_id, title, lesson_type, duration_seconds").eq("is_active", true),
         ]);
+        const modules = moduleRes.data ?? [];
+        const moduleIds = modules.map((m) => m.id);
+        const lessons = (lessonRes.data ?? []).filter((l) => moduleIds.includes(l.module_id));
 
-        const videos = videosRes.data || [];
-        const ebooks = ebooksRes.data || [];
-        const access = accessRes.data || [];
-
-        const watchedVideos = access.filter((a) => a.video_id && a.completed === true);
-        const readEbooks = access.filter((a) => a.ebook_id);
-
-        const totalWatchTime = access.reduce((acc, a) => {
-          if (a.video_id && a.last_position) return acc + a.last_position;
-          return acc;
-        }, 0);
+        const { data: progressRes } = await supabase
+            .from("lesson_progress")
+            .select("lesson_id, progress_percent, completed, updated_at")
+            .eq("user_id", user.id)
+            .in("lesson_id", lessons.map((l) => l.id))
+            .order("updated_at", { ascending: false });
 
         const activity: RecentActivity[] = [];
-        access.slice(0, 10).forEach((a) => {
-          if (a.video_id) {
-            const video = videos.find((v) => v.id === a.video_id);
-            if (video) {
-              const totalSec = (video.duration_minutes || 0) * 60;
-              const progress = totalSec > 0 && a.last_position ? Math.min((a.last_position / totalSec) * 100, 100) : 0;
-              activity.push({
-                id: a.video_id,
-                type: "video",
-                title: video.title,
-                timestamp: a.granted_at || "",
-                completed: a.completed === true,
-                progress,
-              });
-            }
-          }
-          if (a.ebook_id) {
-            const ebook = ebooks.find((e) => e.id === a.ebook_id);
-            if (ebook) {
-              activity.push({
-                id: a.ebook_id,
-                type: "ebook",
-                title: ebook.title,
-                timestamp: a.granted_at || "",
-                completed: true,
-              });
-            }
+        const progressRows = progressRes ?? [];
+        progressRows.slice(0, 8).forEach((row) => {
+          const lesson = lessons.find((l) => l.id === row.lesson_id);
+          if (lesson) {
+            activity.push({
+              id: lesson.id,
+              type: lesson.lesson_type as "video" | "material",
+              title: lesson.title,
+              timestamp: row.updated_at || "",
+              completed: row.completed === true,
+              progress: row.progress_percent ?? 0,
+            });
           }
         });
 
+        const completedLessons = progressRows.filter((p) => p.completed).length;
+        const totalLessons = lessons.length;
+        const courseDoneMap = new Map<string, boolean>();
+        courseIds.forEach((id) => courseDoneMap.set(id, true));
+        for (const courseId of courseIds) {
+          const cModuleIds = modules.filter((m) => m.course_id === courseId).map((m) => m.id);
+          const cLessons = lessons.filter((l) => cModuleIds.includes(l.module_id));
+          const allDone = cLessons.length > 0 && cLessons.every((l) => progressRows.some((p) => p.lesson_id === l.id && p.completed));
+          courseDoneMap.set(courseId, allDone);
+        }
+        const completedCourses = [...courseDoneMap.values()].filter(Boolean).length;
+
         setStats({
-          totalVideos: videos.length,
-          totalEbooks: ebooks.length,
-          watchedVideos: watchedVideos.length,
-          readEbooks: readEbooks.length,
-          totalWatchTime: Math.round(totalWatchTime / 60),
+          totalLessons,
+          completedLessons,
+          totalCourses: courseIds.length,
+          completedCourses,
         });
 
         setRecentActivity(activity.slice(0, 6));
@@ -137,8 +142,8 @@ export default function StudentProgress() {
     fetchData();
   }, [user]);
 
-  const totalContent = stats.totalVideos + stats.totalEbooks;
-  const completedContent = stats.watchedVideos + stats.readEbooks;
+  const totalContent = stats.totalLessons;
+  const completedContent = stats.completedLessons;
   const overallProgress = totalContent > 0 ? Math.round((completedContent / totalContent) * 100) : 0;
 
   const achievements: Achievement[] = [
@@ -146,9 +151,9 @@ export default function StudentProgress() {
       id: "first-video",
       title: "Primeira Aula",
       description: "Assista seu primeiro vídeo",
-      icon: Play,
-      unlocked: stats.watchedVideos >= 1,
-      progress: Math.min(stats.watchedVideos, 1),
+      icon: CirclePlay,
+      unlocked: stats.completedLessons >= 1,
+      progress: Math.min(stats.completedLessons, 1),
       maxProgress: 1,
     },
     {
@@ -156,42 +161,42 @@ export default function StudentProgress() {
       title: "Estudante Dedicado",
       description: "Assista 5 vídeos",
       icon: Star,
-      unlocked: stats.watchedVideos >= 5,
-      progress: Math.min(stats.watchedVideos, 5),
+      unlocked: stats.completedLessons >= 5,
+      progress: Math.min(stats.completedLessons, 5),
       maxProgress: 5,
     },
     {
       id: "first-ebook",
       title: "Leitor Iniciante",
       description: "Leia seu primeiro livro",
-      icon: BookOpen,
-      unlocked: stats.readEbooks >= 1,
-      progress: Math.min(stats.readEbooks, 1),
+      icon: BookOpenCheck,
+      unlocked: stats.completedCourses >= 1,
+      progress: Math.min(stats.completedCourses, 1),
       maxProgress: 1,
     },
     {
       id: "ebook-5",
       title: "Ávido Leitor",
-      description: "Leia 5 livros",
+      description: "Conclua 2 cursos",
       icon: Award,
-      unlocked: stats.readEbooks >= 5,
-      progress: Math.min(stats.readEbooks, 5),
-      maxProgress: 5,
+      unlocked: stats.completedCourses >= 2,
+      progress: Math.min(stats.completedCourses, 2),
+      maxProgress: 2,
     },
     {
       id: "half-way",
       title: "Meio Caminho",
       description: "Complete 50% do conteúdo",
-      icon: Target,
+      icon: Gauge,
       unlocked: overallProgress >= 50,
       progress: Math.min(overallProgress, 50),
       maxProgress: 50,
     },
     {
       id: "complete",
-      title: "Mestre da Moringa",
-      description: "Complete 100% do conteúdo",
-      icon: Flame,
+      title: "Especialista Corporativo",
+      description: "Complete 100% dos treinamentos",
+      icon: Medal,
       unlocked: overallProgress >= 100,
       progress: overallProgress,
       maxProgress: 100,
@@ -199,13 +204,6 @@ export default function StudentProgress() {
   ];
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
-
-  const formatWatchTime = (minutes: number) => {
-    if (minutes < 60) return `${minutes}min`;
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
-  };
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "";
@@ -234,19 +232,17 @@ export default function StudentProgress() {
   }
 
   const nextStepHref =
-    overallProgress >= 100
-      ? "/dashboard"
-      : "/dashboard/videos";
+    overallProgress >= 100 ? "/escola" : "/escola/cursos";
 
   return (
     <motion.div
-      className="space-y-8 max-w-6xl mx-auto"
+      className="space-y-8 max-w-6xl mx-auto premium-noise"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={transition}
     >
       {/* Hero Progress */}
-      <div className="relative rounded-2xl overflow-hidden bg-gradient-hero text-primary-foreground p-8 md:p-10">
+      <div className="relative rounded-3xl overflow-hidden bg-gradient-hero text-primary-foreground p-8 md:p-10 border border-white/15">
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
         <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
 
@@ -315,23 +311,23 @@ export default function StudentProgress() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            icon: Play,
-            label: "Vídeos assistidos",
-            value: `${stats.watchedVideos}/${stats.totalVideos}`,
-            pct: stats.totalVideos > 0 ? (stats.watchedVideos / stats.totalVideos) * 100 : 0,
+            icon: MonitorPlay,
+            label: "Aulas concluídas",
+            value: `${stats.completedLessons}/${stats.totalLessons}`,
+            pct: stats.totalLessons > 0 ? (stats.completedLessons / stats.totalLessons) * 100 : 0,
             hasBar: true,
           },
           {
-            icon: BookOpen,
-            label: "Livros lidos",
-            value: `${stats.readEbooks}/${stats.totalEbooks}`,
-            pct: stats.totalEbooks > 0 ? (stats.readEbooks / stats.totalEbooks) * 100 : 0,
+            icon: BookOpenCheck,
+            label: "Cursos concluídos",
+            value: `${stats.completedCourses}/${stats.totalCourses}`,
+            pct: stats.totalCourses > 0 ? (stats.completedCourses / stats.totalCourses) * 100 : 0,
             hasBar: true,
           },
           {
-            icon: Clock,
-            label: "Tempo assistido",
-            value: formatWatchTime(stats.totalWatchTime),
+            icon: Clock3,
+            label: "Cursos matriculados",
+            value: stats.totalCourses,
             pct: 0,
             hasBar: false,
           },
@@ -346,9 +342,7 @@ export default function StudentProgress() {
           <Card key={i} className="border border-border shadow-card">
             <CardContent className="p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-primary/10">
-                  <s.icon className="h-5 w-5 text-primary" />
-                </div>
+                <IconBadge icon={s.icon} variant={i % 2 === 0 ? "blue" : "purple"} size="md" interactive />
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{s.label}</p>
               </div>
               <p className="text-2xl font-bold text-foreground">{s.value}</p>
@@ -367,9 +361,7 @@ export default function StudentProgress() {
         <Card className="lg:col-span-3 border border-border shadow-card">
           <CardContent className="p-6">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 rounded-xl bg-primary/10">
-                <Award className="h-5 w-5 text-primary" />
-              </div>
+              <IconBadge icon={Award} variant="gradient" size="md" />
               <h2 className="font-heading text-lg font-semibold">Conquistas</h2>
             </div>
 
@@ -388,15 +380,18 @@ export default function StudentProgress() {
                         : "bg-muted/40 hover:bg-muted/60"
                     }`}
                   >
-                    <div className={`p-2 rounded-lg flex-shrink-0 ${a.unlocked ? "bg-primary/10" : "bg-muted"}`}>
-                      <a.icon className={`h-5 w-5 ${a.unlocked ? "text-primary" : "text-muted-foreground/50"}`} />
-                    </div>
+                    <IconBadge
+                      icon={a.icon}
+                      variant={a.unlocked ? "cyan" : "soft"}
+                      size="md"
+                      className={!a.unlocked ? "opacity-75" : undefined}
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className={`text-sm font-semibold ${a.unlocked ? "text-foreground" : "text-muted-foreground"}`}>
                           {a.title}
                         </p>
-                        {a.unlocked && <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />}
+                        {a.unlocked && <CheckCircle2 className="h-4 w-4 text-brand-blue flex-shrink-0" />}
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">{a.description}</p>
                       {!a.unlocked && (
@@ -419,19 +414,17 @@ export default function StudentProgress() {
         <Card className="lg:col-span-2 border border-border shadow-card">
           <CardContent className="p-6">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 rounded-xl bg-primary/10">
-                <TrendingUp className="h-5 w-5 text-primary" />
-              </div>
+              <IconBadge icon={TrendingUp} variant="gradient" size="md" />
               <h2 className="font-heading text-lg font-semibold">Atividade Recente</h2>
             </div>
 
             {recentActivity.length === 0 ? (
               <div className="text-center py-12 px-4 rounded-xl bg-muted/30" role="status" aria-label="Nenhuma atividade ainda">
-                <Calendar className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" aria-hidden />
+                <IconBadge icon={TrendingUp} variant="purple" size="xl" className="mx-auto mb-3" />
                 <p className="text-sm font-medium text-muted-foreground">Nenhuma atividade ainda</p>
-                <p className="text-xs text-muted-foreground mt-1">Comece assistindo vídeos ou lendo livros</p>
+                <p className="text-xs text-muted-foreground mt-1">Comece assistindo vídeos ou lendo materiais</p>
                 <Button asChild variant="outline" size="sm" className="mt-4 min-h-[40px]">
-                  <Link to="/dashboard/videos">Explorar cursos</Link>
+                  <Link to="/escola/cursos">Explorar treinamentos</Link>
                 </Button>
               </div>
             ) : (
@@ -439,16 +432,18 @@ export default function StudentProgress() {
                 {recentActivity.map((activity, index) => (
                   <Link
                     key={`${activity.type}-${activity.id}-${index}`}
-                    to={activity.type === "video" ? `/video/${activity.id}` : `/ebook/${activity.id}`}
+                    to={
+                      activity.type === "video"
+                        ? `/escola/aula/${activity.id}`
+                        : `/escola/aula/${activity.id}`
+                    }
                     className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors group min-h-[44px] focus-ring"
                   >
-                    <div className="p-2 rounded-lg flex-shrink-0 bg-primary/10">
-                      {activity.type === "video" ? (
-                        <Play className="h-4 w-4 text-primary" />
-                      ) : (
-                        <BookOpen className="h-4 w-4 text-primary" />
-                      )}
-                    </div>
+                    <IconBadge
+                      icon={activity.type === "video" ? MonitorPlay : BookOpenCheck}
+                      variant={activity.type === "video" ? "cyan" : "purple"}
+                      size="sm"
+                    />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
                         {activity.title}

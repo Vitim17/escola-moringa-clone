@@ -1,4 +1,4 @@
-# Configuração do Projeto Escola Moringa
+# Configuração do Projeto V.A Academy
 
 ## ⚠️ IMPORTANTE: Configurar Variáveis de Ambiente
 

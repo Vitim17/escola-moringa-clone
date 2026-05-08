@@ -188,7 +188,9 @@ export type Database = {
       }
       modules: {
         Row: {
+          course_id: string | null
           cover_image: string | null
+          created_by: string | null
           created_at: string | null
           description: string | null
           display_order: number | null
@@ -198,7 +200,9 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          course_id?: string | null
           cover_image?: string | null
+          created_by?: string | null
           created_at?: string | null
           description?: string | null
           display_order?: number | null
@@ -208,7 +212,9 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          course_id?: string | null
           cover_image?: string | null
+          created_by?: string | null
           created_at?: string | null
           description?: string | null
           display_order?: number | null
@@ -217,7 +223,198 @@ export type Database = {
           title?: string
           updated_at?: string | null
         }
+        Relationships: [
+          {
+            foreignKeyName: "modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          thumbnail_storage_path: string | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          thumbnail_storage_path?: string | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          thumbnail_storage_path?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+        }
         Relationships: []
+      }
+      lessons: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          display_order: number
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          lesson_type: string
+          material_storage_path: string | null
+          material_type: string | null
+          material_url: string | null
+          module_id: string
+          thumbnail_storage_path: string | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          video_storage_path: string | null
+          video_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_order?: number
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          lesson_type: string
+          material_storage_path?: string | null
+          material_type?: string | null
+          material_url?: string | null
+          module_id: string
+          thumbnail_storage_path?: string | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          video_storage_path?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_order?: number
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          lesson_type?: string
+          material_storage_path?: string | null
+          material_type?: string | null
+          material_url?: string | null
+          module_id?: string
+          thumbnail_storage_path?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          video_storage_path?: string | null
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enrollments: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          enrolled_at: string
+          id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          enrolled_at?: string
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          enrolled_at?: string
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_progress: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          last_position_seconds: number
+          lesson_id: string
+          progress_percent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_position_seconds?: number
+          lesson_id: string
+          progress_percent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          last_position_seconds?: number
+          lesson_id?: string
+          progress_percent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       orders: {
         Row: {
@@ -396,7 +593,9 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
-          tutor_request_status: "none" | "pending" | "approved" | null
+          is_active: boolean | null
+          role: Database["public"]["Enums"]["profile_role"] | null
+          tutor_request_status: Database["public"]["Enums"]["tutor_request_status"] | null
           updated_at: string
           user_id: string
         }
@@ -407,7 +606,9 @@ export type Database = {
           email: string
           full_name?: string | null
           id?: string
-          tutor_request_status?: "none" | "pending" | "approved" | null
+          is_active?: boolean | null
+          role?: Database["public"]["Enums"]["profile_role"] | null
+          tutor_request_status?: Database["public"]["Enums"]["tutor_request_status"] | null
           updated_at?: string
           user_id: string
         }
@@ -418,7 +619,9 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
-          tutor_request_status?: "none" | "pending" | "approved" | null
+          is_active?: boolean | null
+          role?: Database["public"]["Enums"]["profile_role"] | null
+          tutor_request_status?: Database["public"]["Enums"]["tutor_request_status"] | null
           updated_at?: string
           user_id?: string
         }
@@ -828,6 +1031,8 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user" | "student"
+      profile_role: "aluno" | "tutor" | "admin"
+      tutor_request_status: "none" | "pending" | "approved" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -956,6 +1161,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user", "student"],
+      profile_role: ["aluno", "tutor", "admin"],
+      tutor_request_status: ["none", "pending", "approved", "rejected"],
     },
   },
 } as const

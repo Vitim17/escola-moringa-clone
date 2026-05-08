@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link, Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,41 +11,32 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   LayoutDashboard,
-  BookOpen,
-  Play,
-  Trophy,
+  Presentation,
+  Gauge,
   LogOut,
   Menu,
   X,
   ChevronRight,
   ChevronLeft,
-  Leaf,
-  GraduationCap,
-  Home,
-  MessageCircle,
+  House,
+  MessagesSquare,
   User,
-  Briefcase,
-  ShoppingBag,
-  ClipboardList,
-  Crown,
-  AlertCircle,
+  IdCard,
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { caktoPlanUrl } from "@/lib/checkout";
-import logoImg from "@/assets/Icone_da_empresa-removebg-preview.png";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { IconBadge } from "@/components/ds";
+import { PageTransition } from "@/components/motion/PageTransition";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 
 const menuItems = [
-  { icon: Home, label: "Início", path: "/dashboard" },
-  { icon: BookOpen, label: "Livros eletrônicos", path: "/dashboard/ebooks" },
-  { icon: Play, label: "Cursos", path: "/dashboard/videos" },
-  { icon: Briefcase, label: "Profissionalizantes", path: "/dashboard/profissionalizantes" },
-  { icon: Trophy, label: "Meu Progresso", path: "/dashboard/progresso" },
-  { icon: ClipboardList, label: "Minha Matrícula", path: "/dashboard/matricula" },
-  { icon: MessageCircle, label: "Comunidade", path: "/dashboard/comunidade" },
+  { icon: House, label: "Início", path: "/escola" },
+  { icon: Presentation, label: "Treinamentos", path: "/escola/cursos" },
+  { icon: Gauge, label: "Meu Progresso", path: "/escola/progresso" },
+  { icon: IdCard, label: "Conta Corporativa", path: "/escola/perfil" },
+  { icon: MessagesSquare, label: "Comunidade", path: "/escola/comunidade" },
 ];
-
-const storeItem = { icon: ShoppingBag, label: "Loja Agromoringa", path: "/dashboard/loja" };
 
 export type SubscriptionPlan = "basic" | "vip" | null;
 
@@ -60,17 +50,18 @@ export function useStudentContext() {
 }
 
 interface UserStats {
-  videosWatched: number;
-  totalVideos: number;
-  ebooksRead: number;
-  totalEbooks: number;
+  completedLessons: number;
+  totalLessons: number;
+  enrolledCourses: number;
   progressPercentage: number;
 }
 
 export default function StudentLayout() {
-  const { user, loading: authLoading, signOut, isAdmin } = useAuth();
+  const { user, loading: authLoading, signOut, isAdmin, isProfileActive } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isCommunityPage =
+    location.pathname === "/escola/comunidade" || location.pathname.startsWith("/escola/comunidade/");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -79,20 +70,34 @@ export default function StudentLayout() {
       return false;
     }
   });
+  useBodyScrollLock(!isCommunityPage && sidebarOpen);
+
+  /** No telefone o drawer deve sempre mostrar rótulos; “colapsado” vale só em lg+. */
+  const [isDesktopLg, setIsDesktopLg] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const apply = () => setIsDesktopLg(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  const collapsedDesktop = sidebarCollapsed && isDesktopLg;
+
   const [userStats, setUserStats] = useState<UserStats>({
-    videosWatched: 0,
-    totalVideos: 0,
-    ebooksRead: 0,
-    totalEbooks: 0,
+    completedLessons: 0,
+    totalLessons: 0,
+    enrolledCourses: 0,
     progressPercentage: 0,
   });
-  const [activePlan, setActivePlan] = useState<string | null | "loading">("loading");
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate("/auth");
+      navigate("/login");
     }
-  }, [user, authLoading, navigate]);
+    if (!authLoading && user && !isProfileActive) {
+      navigate("/login");
+    }
+  }, [user, authLoading, navigate, isProfileActive]);
 
   // Registrar dia de login (1x por dia - conta o dia, não cada login)
   useEffect(() => {
@@ -106,50 +111,55 @@ export default function StudentLayout() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
-    (supabase.from as any)("subscriptions")
-      .select("plan, status")
-      .eq("user_id", user.id)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }: any) => {
-        setActivePlan(data ? (data as any).plan : null);
-      });
-  }, [user]);
-
-  useEffect(() => {
     const fetchUserStats = async () => {
       if (!user) return;
 
       try {
-        // Buscar progresso do usuário (apenas completos)
-        const { data: accessData } = await supabase
-          .from("user_content_access")
-          .select("video_id, ebook_id, completed")
+        const { data: enrollments } = await supabase
+          .from("enrollments")
+          .select("course_id")
           .eq("user_id", user.id)
-          .eq("completed", true);
+          .eq("status", "active");
+        const enrolledCourseIds = (enrollments ?? []).map((e) => e.course_id);
 
-        // Contar totais de conteúdo disponível
-        const [videosCount, ebooksCount] = await Promise.all([
-          supabase.from("videos").select("id", { count: "exact", head: true }).eq("is_active", true),
-          supabase.from("ebooks").select("id", { count: "exact", head: true }).eq("is_active", true),
-        ]);
+        if (enrolledCourseIds.length === 0) {
+          setUserStats({
+            completedLessons: 0,
+            totalLessons: 0,
+            enrolledCourses: 0,
+            progressPercentage: 0,
+          });
+          return;
+        }
 
-        const totalVideos = videosCount.count || 0;
-        const totalEbooks = ebooksCount.count || 0;
-        const videosWatched = accessData?.filter(a => a.video_id).length || 0;
-        const ebooksRead = accessData?.filter(a => a.ebook_id).length || 0;
-        const totalContent = totalVideos + totalEbooks;
-        const completedContent = videosWatched + ebooksRead;
-        const progress = totalContent > 0 ? Math.round((completedContent / totalContent) * 100) : 0;
+        const { data: modules } = await supabase
+          .from("modules")
+          .select("id")
+          .in("course_id", enrolledCourseIds)
+          .eq("is_active", true);
+        const moduleIds = (modules ?? []).map((m) => m.id);
+
+        const { data: lessons } = await supabase
+          .from("lessons")
+          .select("id")
+          .in("module_id", moduleIds.length ? moduleIds : ["00000000-0000-0000-0000-000000000000"])
+          .eq("is_active", true);
+        const lessonIds = (lessons ?? []).map((l) => l.id);
+
+        const { data: lessonProgress } = await supabase
+          .from("lesson_progress")
+          .select("lesson_id, completed")
+          .eq("user_id", user.id)
+          .in("lesson_id", lessonIds.length ? lessonIds : ["00000000-0000-0000-0000-000000000000"]);
+
+        const completedLessons = (lessonProgress ?? []).filter((p) => p.completed).length;
+        const totalLessons = lessonIds.length;
+        const progress = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
         setUserStats({
-          videosWatched,
-          totalVideos,
-          ebooksRead,
-          totalEbooks,
+          completedLessons,
+          totalLessons,
+          enrolledCourses: enrolledCourseIds.length,
           progressPercentage: Math.min(progress, 100),
         });
       } catch (error) {
@@ -165,14 +175,16 @@ export default function StudentLayout() {
       const next = !prev;
       try {
         localStorage.setItem("sidebar-collapsed", String(next));
-      } catch {}
+      } catch {
+        /* ignore — storage pode estar indisponível */
+      }
       return next;
     });
   };
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/");
+    navigate("/login");
   };
 
   if (authLoading) {
@@ -186,228 +198,147 @@ export default function StudentLayout() {
     );
   }
 
-  if (!user) {
+  if (!user || !isProfileActive) {
     return null;
   }
 
-  const userName = user?.user_metadata?.full_name || "Aluno";
+  const userName = user?.user_metadata?.full_name || "Colaborador";
   const userInitials = userName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
-  const isCommunityPage = location.pathname === "/dashboard/comunidade";
-
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex premium-noise">
       {/* Sidebar - oculta na Comunidade para evitar duas sidebars */}
       {!isCommunityPage && (
       <aside
         role="navigation"
-        aria-label="Menu principal do aluno"
-        className={`fixed inset-y-0 left-0 z-50 bg-sidebar transform transition-[transform,width] duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+        aria-label="Menu principal do colaborador"
+        className={`sidebar-glass fixed inset-y-0 left-0 z-50 w-[min(92vw,22rem)] transform overflow-hidden pt-[env(safe-area-inset-top)] transition-[transform,width] duration-300 ease-in-out max-lg:shadow-2xl lg:relative lg:max-w-none lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } ${sidebarCollapsed ? "lg:w-20 w-72" : "w-72"}`}
+        } ${collapsedDesktop ? "lg:w-20" : "lg:w-72"}`}
       >
-        <div className="flex flex-col h-full w-full">
+        <div className="relative z-10 flex h-full w-full flex-col">
           {/* Logo + botão retrair */}
-          <div className={`border-b border-sidebar-border flex items-center gap-2 ${sidebarCollapsed ? "flex-col p-3" : "p-4 justify-between"}`}>
+          <div
+            className={`flex items-center gap-2 border-b border-white/10 ${collapsedDesktop ? "flex-col p-3 lg:flex-col" : "p-4 justify-between"}`}
+          >
             <Link
-              to="/"
-              className={`flex items-center gap-3 group focus-ring rounded-xl min-w-0 ${sidebarCollapsed ? "justify-center" : "flex-1"}`}
+              to="/escola"
+              className={`group min-w-0 focus-ring rounded-xl ${collapsedDesktop ? "flex justify-center lg:flex" : "flex-1"}`}
+              onClick={() => setSidebarOpen(false)}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary shadow-lg transition-transform duration-200 ease-out group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-sidebar-ring overflow-hidden">
-                <img src={logoImg} alt="Agromoringa" className="h-10 w-10 object-contain" />
-              </div>
-              {!sidebarCollapsed && (
-                <div className="flex flex-col min-w-0">
-                  <span className="font-heading text-base font-semibold text-sidebar-foreground truncate">
-                    Escola Moringa
-                  </span>
-                  <span className="text-xs font-medium text-sidebar-primary tracking-wider flex items-center gap-1">
-                    <GraduationCap className="h-3 w-3 shrink-0" />
-                    ÁREA DO ALUNO
-                  </span>
-                </div>
-              )}
+              <BrandMark
+                collapsed={collapsedDesktop}
+                subtitle="Portal Corporativo"
+                textClassName="[&_p:first-child]:text-sidebar-foreground [&_p:last-child]:text-sidebar-primary"
+              />
             </Link>
             <button
               type="button"
               onClick={toggleSidebarCollapsed}
-              aria-label={sidebarCollapsed ? "Expandir menu" : "Retrair menu"}
-              className={`hidden lg:flex hover:bg-sidebar-accent rounded-xl text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors focus-ring shrink-0 ${
-                sidebarCollapsed ? "h-9 w-9 items-center justify-center" : "p-2"
+              aria-label={collapsedDesktop ? "Expandir menu" : "Retrair menu"}
+              className={`hidden shrink-0 rounded-xl text-white/75 transition-colors hover:bg-white/10 focus-ring lg:flex ${
+                collapsedDesktop ? "h-9 w-9 items-center justify-center" : "p-2"
               }`}
             >
-              {sidebarCollapsed ? (
+              {collapsedDesktop ? (
                 <ChevronRight className="h-5 w-5" />
               ) : (
                 <ChevronLeft className="h-5 w-5" />
               )}
             </button>
+            <button
+              type="button"
+              className="ml-auto flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-white/85 hover:bg-white/10 lg:hidden"
+              aria-label="Fechar menu"
+              onClick={() => setSidebarOpen(false)}
+            >
+              <X className="h-6 w-6" />
+            </button>
           </div>
 
-          {/* Banner sem plano ativo */}
-          {activePlan === null && !sidebarCollapsed && (
-            <div className="mx-3 mt-3">
-              <div className="rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 p-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertCircle className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                  <span className="text-xs font-semibold text-sidebar-foreground">Sem plano ativo</span>
-                </div>
-                <p className="text-[11px] text-sidebar-foreground/70 leading-relaxed mb-3">
-                  Assine um plano para acessar todos os cursos e conteúdos da escola.
-                </p>
-                <a
-                  href={user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup"}
-                  target={user ? "_blank" : undefined}
-                  rel={user ? "noopener noreferrer" : undefined}
-                  className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold py-2 hover:opacity-90 transition-opacity"
-                >
-                  <Crown className="h-3.5 w-3.5" />
-                  Assinar agora
-                </a>
-              </div>
-            </div>
-          )}
-          {activePlan === null && sidebarCollapsed && (
-            <div className="flex justify-center mt-3">
-              <a
-                href={user ? caktoPlanUrl("basic", user.email) : "/auth?mode=signup"}
-                target={user ? "_blank" : undefined}
-                rel={user ? "noopener noreferrer" : undefined}
-                title="Assinar plano"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-600 hover:bg-amber-500/30 transition-colors"
-              >
-                <Crown className="h-5 w-5" />
-              </a>
-            </div>
-          )}
-
-          {/* Badge plano ativo */}
-          {activePlan && activePlan !== "loading" && !sidebarCollapsed && (
-            <div className="mx-3 mt-3">
-              <div className="rounded-xl bg-gradient-to-br from-green-500/15 to-emerald-500/15 border border-green-500/25 p-2.5 flex items-center gap-2">
-                <Crown className="h-4 w-4 text-green-600 flex-shrink-0" />
-                <span className="text-xs font-semibold text-sidebar-foreground">
-                  Plano {activePlan === "vip" ? "VIP" : "Básico"} ativo
-                </span>
-              </div>
-            </div>
-          )}
-
           {/* Navigation */}
-          <nav className={`flex-1 overflow-y-auto pt-4 ${sidebarCollapsed ? "px-2 py-3 space-y-1" : "p-4 space-y-1"}`}>
-            {!sidebarCollapsed && (
-              <p className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider px-4 mb-2">
-                Menu Principal
-              </p>
+          <nav className={`flex-1 space-y-1 overflow-y-auto pt-4 ${collapsedDesktop ? "px-2 py-3" : "p-4"}`}>
+            {!collapsedDesktop && (
+              <p className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-white/50">Menu Principal</p>
             )}
             {menuItems.map((item) => {
               const isActive = location.pathname === item.path || 
-                (item.path !== "/dashboard" && location.pathname.startsWith(item.path));
+                (item.path !== "/escola" && location.pathname.startsWith(item.path));
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
                   aria-current={isActive ? "page" : undefined}
-                  title={sidebarCollapsed ? item.label : undefined}
-                  className={`flex items-center rounded-xl text-sm font-medium transition-colors duration-200 focus-ring ${
-                    sidebarCollapsed
-                      ? "h-11 w-full justify-center min-w-0"
-                      : "gap-3 px-4 py-3"
+                  title={collapsedDesktop ? item.label : undefined}
+                  className={`group relative flex items-center rounded-2xl text-sm font-semibold transition-all duration-300 focus-ring ${
+                    collapsedDesktop
+                      ? "h-12 min-h-[44px] w-full min-w-0 justify-center lg:justify-center"
+                      : "min-h-[48px] gap-3 px-3 py-3 max-lg:py-3"
                   } ${
                     isActive
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      ? "bg-gradient-accent text-white shadow-lg shadow-cyan-500/20 ring-1 ring-white/18"
+                      : "text-white/72 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <item.icon className={`h-5 w-5 shrink-0 ${isActive ? "" : "opacity-80"}`} />
-                  {!sidebarCollapsed && (
+                  <IconBadge
+                    icon={item.icon}
+                    active={isActive}
+                    variant="navy"
+                    size="sm"
+                    className={`shrink-0 ${collapsedDesktop ? "h-9 w-9" : ""}`}
+                  />
+                  {!collapsedDesktop && (
                     <>
-                      {item.label}
-                      {isActive && <ChevronRight className="h-4 w-4 ml-auto" />}
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      {isActive && <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-white/85" />}
                     </>
                   )}
                 </Link>
               );
             })}
 
-            {/* Store Link */}
-            <div className="my-4 border-t border-sidebar-border" />
-            {!sidebarCollapsed && (
-              <p className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider px-4 mb-2">
-                Loja
-              </p>
-            )}
-            {(() => {
-              const isStoreActive = location.pathname === storeItem.path;
-              return (
-                <Link
-                  to={storeItem.path}
-                  onClick={() => setSidebarOpen(false)}
-                  aria-current={isStoreActive ? "page" : undefined}
-                  title={sidebarCollapsed ? storeItem.label : undefined}
-                  className={`flex items-center rounded-xl text-sm font-medium transition-colors duration-200 focus-ring ${
-                    sidebarCollapsed
-                      ? "h-11 w-full justify-center min-w-0"
-                      : "gap-3 px-4 py-3"
-                  } ${
-                    isStoreActive
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
-                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  }`}
-                >
-                  <storeItem.icon className={`h-5 w-5 shrink-0 ${isStoreActive ? "" : "opacity-80"}`} />
-                  {!sidebarCollapsed && (
-                    <>
-                      {storeItem.label}
-                      {isStoreActive && <ChevronRight className="h-4 w-4 ml-auto" />}
-                    </>
-                  )}
-                </Link>
-              );
-            })()}
-
             {/* Admin Link (if admin) */}
             {isAdmin && (
               <>
-                <div className="my-4 border-t border-sidebar-border" />
-                {!sidebarCollapsed && (
-                  <p className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider px-4 mb-2">
-                    Administração
-                  </p>
+                <div className="my-4 border-t border-white/10" />
+                {!collapsedDesktop && (
+                  <p className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-white/50">Administração</p>
                 )}
                 <Link
                   to="/admin"
                   onClick={() => setSidebarOpen(false)}
-                  title={sidebarCollapsed ? "Painel Admin" : undefined}
-                  className={`flex items-center rounded-xl text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors duration-200 focus-ring ${
-                    sidebarCollapsed ? "h-11 w-full justify-center min-w-0" : "gap-3 px-4 py-3"
+                  title={collapsedDesktop ? "Painel Admin" : undefined}
+                  className={`flex items-center rounded-2xl text-sm font-semibold text-white/72 transition-all duration-300 hover:bg-white/10 hover:text-white focus-ring ${
+                    collapsedDesktop
+                      ? "h-12 min-h-[44px] w-full min-w-0 justify-center"
+                      : "min-h-[48px] gap-3 px-3 py-3"
                   }`}
                 >
-                  <LayoutDashboard className="h-5 w-5 shrink-0 opacity-80" />
-                  {!sidebarCollapsed && "Painel Admin"}
+                  <IconBadge icon={LayoutDashboard} variant="navy" size="sm" />
+                  {!collapsedDesktop && <span className="truncate">Painel Admin</span>}
                 </Link>
               </>
             )}
           </nav>
 
           {/* Quick Stats - escondido quando retraído */}
-          {!sidebarCollapsed && (
-            <div className="px-4 py-3 mx-4 mb-4 rounded-xl bg-sidebar-accent/30 border border-sidebar-border">
+          {!collapsedDesktop && (
+            <div className="mx-4 mb-4 rounded-2xl border border-white/12 bg-white/10 px-4 py-3 shadow-lg shadow-black/10 backdrop-blur-xl max-lg:border-white/18">
               <div className="grid grid-cols-2 gap-3">
                 <div className="text-center">
-                  <div className="text-lg font-bold text-sidebar-primary">
-                    {userStats.videosWatched}
-                    <span className="text-sidebar-foreground/50 font-normal">/{userStats.totalVideos}</span>
+                  <div className="text-lg font-bold text-brand-cyan">
+                    {userStats.completedLessons}
+                    <span className="text-white/45 font-normal">/{userStats.totalLessons}</span>
                   </div>
-                  <div className="text-xs text-sidebar-foreground/60">Vídeos assistidos</div>
+                  <div className="text-xs text-white/62">Aulas concluídas</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg font-bold text-sidebar-primary">
-                    {userStats.ebooksRead}
-                    <span className="text-sidebar-foreground/50 font-normal">/{userStats.totalEbooks}</span>
+                  <div className="text-lg font-bold text-brand-cyan">
+                    {userStats.enrolledCourses}
+                    <span className="text-white/45 font-normal"> cursos</span>
                   </div>
-                  <div className="text-xs text-sidebar-foreground/60">Livros lidos</div>
+                  <div className="text-xs text-white/62">Matrículas ativas</div>
                 </div>
               </div>
             </div>
@@ -421,7 +352,7 @@ export default function StudentLayout() {
         <div
           role="presentation"
           aria-hidden="true"
-          className="fixed inset-0 z-40 bg-foreground/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 touch-none bg-black/55 backdrop-blur-[6px] lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -429,22 +360,38 @@ export default function StudentLayout() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar premium */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 px-4 md:px-6 py-3 bg-card/95 backdrop-blur border-b border-border">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:gap-4 md:px-6 bg-white/85 backdrop-blur-xl border-b border-brand-blue/10 shadow-sm supports-[backdrop-filter]:bg-white/75">
+          <div className="flex flex-1 items-center gap-3 min-w-0">
             {isCommunityPage ? (
-              <Link
-                to="/dashboard"
-                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors focus-ring rounded-lg px-2 py-1.5"
-              >
-                <ChevronRight className="h-5 w-5 rotate-180" aria-hidden />
-                Voltar ao Dashboard
-              </Link>
+              <>
+                {location.pathname !== "/escola/comunidade" ? (
+                  <Link
+                    to="/escola/comunidade"
+                    className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-ring"
+                  >
+                    <ChevronRight className="h-5 w-5 rotate-180" aria-hidden />
+                    Canais
+                  </Link>
+                ) : (
+                  <Link
+                    to="/escola"
+                    className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-ring"
+                  >
+                    <ChevronRight className="h-5 w-5 rotate-180" aria-hidden />
+                    Início
+                  </Link>
+                )}
+                <div className="min-w-0">
+                  <h1 className="font-heading truncate text-base font-bold text-foreground md:text-lg">Comunidade</h1>
+                  <p className="truncate text-xs text-muted-foreground">Canais e conversas</p>
+                </div>
+              </>
             ) : (
               <>
                 <button
                   type="button"
                   aria-label={sidebarOpen ? "Fechar menu" : "Abrir menu"}
-                  className="lg:hidden p-2 hover:bg-accent rounded-xl transition-colors focus-ring min-w-[44px] min-h-[44px]"
+                  className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl p-2 transition-colors hover:bg-accent focus-ring lg:hidden"
                   onClick={() => setSidebarOpen(!sidebarOpen)}
                 >
                   {sidebarOpen ? (
@@ -453,15 +400,15 @@ export default function StudentLayout() {
                     <Menu className="h-5 w-5" />
                   )}
                 </button>
-                <div>
-                  <h1 className="font-heading font-bold text-lg text-foreground">
+                <div className="min-w-0">
+                  <h1 className="font-heading truncate text-base font-bold text-foreground md:text-lg">
                     {menuItems.find(item =>
                       location.pathname === item.path ||
-                      (item.path !== "/dashboard" && location.pathname.startsWith(item.path))
-                    )?.label || "Dashboard"}
+                      (item.path !== "/escola" && location.pathname.startsWith(item.path))
+                    )?.label || "V.A Academy"}
                   </h1>
-                  <p className="text-xs text-muted-foreground hidden sm:block">
-                    Bem-vindo de volta, {userName.split(" ")[0]}!
+                  <p className="hidden text-xs text-muted-foreground sm:block">
+                    Treinamentos e conteúdos liberados para {userName.split(" ")[0]}
                   </p>
                 </div>
               </>
@@ -473,7 +420,7 @@ export default function StudentLayout() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-3 rounded-xl p-1.5 pr-2 hover:bg-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl p-1.5 pr-2 hover:bg-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-3"
                   aria-label="Abrir menu da conta"
                 >
                   <Avatar className="h-9 w-9 border-2 border-primary/20">
@@ -494,9 +441,9 @@ export default function StudentLayout() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem asChild>
-                  <Link to="/dashboard/matricula" className="flex items-center gap-2 cursor-pointer">
+                  <Link to="/escola/perfil" className="flex items-center gap-2 cursor-pointer">
                     <User className="h-4 w-4" />
-                    Minha Matrícula
+                    Conta Corporativa
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -513,8 +460,10 @@ export default function StudentLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
-          <Outlet context={{ activePlan: activePlan === "loading" ? null : activePlan, planLoading: activePlan === "loading" } satisfies StudentOutletContext} />
+        <main className="flex-1 overflow-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 md:px-6 md:pb-6 md:pt-5">
+          <PageTransition key={location.pathname} className="page-stagger">
+            <Outlet context={{ activePlan: "basic", planLoading: false } satisfies StudentOutletContext} />
+          </PageTransition>
         </main>
       </div>
     </div>

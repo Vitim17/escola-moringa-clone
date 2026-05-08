@@ -1,5 +1,5 @@
 /**
- * Motion design AgroTech Premium.
+ * Motion design Enterprise Digital Intelligence.
  * Duração 0.18–0.28s; easing easeOut / easeInOut.
  * Respeita prefers-reduced-motion via useReducedMotionSafe().
  */

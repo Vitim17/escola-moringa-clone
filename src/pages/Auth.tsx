@@ -1,414 +1,385 @@
-import { useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { FormEvent, memo, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import { ArrowLeft, Building2, Sparkles, Cloud, MonitorCog, LockKeyhole, PanelsTopLeft } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { BookOpen, Mail, Lock, User, ArrowLeft } from "lucide-react";
-import { z } from "zod";
-import { useReducedMotionSafe, motionConfig } from "@/lib/motion";
+import { Button } from "@/components/ui/button";
+import { BrandMark } from "@/components/brand/BrandMark";
+import { IconBadge } from "@/components/ds";
 
-const signUpSchema = z.object({
-  fullName: z.string().min(2, "Nome deve ter pelo menos 2 caracteres").max(100),
-  email: z.string().email("Email inválido").max(255),
-  password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres").max(100),
+interface AuthFlipCardProps {
+  initialRegisterView: boolean;
+}
+
+const AuthRightPanel = memo(function AuthRightPanel() {
+  return (
+    <div className="relative hidden flex-1 items-center justify-center p-12 lg:flex">
+      <div className="absolute inset-0 bg-gradient-violet" />
+      <div className="absolute inset-0 premium-noise opacity-60" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_18%,rgba(18,189,244,0.28),transparent_32%)]" />
+      <div className="relative z-10 max-w-xl text-primary-foreground">
+        <div className="mb-8 overflow-hidden rounded-3xl border border-white/20 bg-white/95 p-3 shadow-2xl">
+          <img
+            src="/LOGO%20(2).png"
+            alt="V.A Serviços Digitais"
+            className="w-full rounded-2xl object-cover"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs uppercase tracking-[0.16em]">
+          <Sparkles className="h-3.5 w-3.5" />
+          Plataforma Enterprise
+        </p>
+        <h3 className="mb-4 font-heading text-4xl font-bold leading-tight">
+          Treinamentos corporativos com padrão digital.
+        </h3>
+        <p className="mb-6 text-lg text-primary-foreground/85">
+          Controle onboarding, compliance e capacitação contínua em uma experiência premium para equipes de alta performance.
+        </p>
+        <div className="grid grid-cols-3 gap-4 text-sm">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <div className="font-heading text-2xl font-bold">800+</div>
+            <div className="opacity-80">Empresas</div>
+          </div>
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <div className="font-heading text-2xl font-bold">99.9%</div>
+            <div className="opacity-80">Disponibilidade</div>
+          </div>
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <div className="font-heading text-2xl font-bold">24/7</div>
+            <div className="opacity-80">Acesso</div>
+          </div>
+        </div>
+        <div className="mt-8 space-y-2 rounded-2xl border border-white/20 bg-black/20 p-4 backdrop-blur-md">
+          <div className="flex items-center gap-2 text-sm"><IconBadge icon={LockKeyhole} variant="light" size="sm" /> Segurança e compliance por padrão</div>
+          <div className="flex items-center gap-2 text-sm"><IconBadge icon={Building2} variant="light" size="sm" /> Onboarding estruturado para grandes operações</div>
+          <div className="flex items-center gap-2 text-sm"><IconBadge icon={Cloud} variant="light" size="sm" /> Cloud, hosting e disponibilidade contínua</div>
+          <div className="flex items-center gap-2 text-sm"><IconBadge icon={MonitorCog} variant="light" size="sm" /> Sistemas, apps e portais para empresas</div>
+          <div className="flex items-center gap-2 text-sm"><IconBadge icon={PanelsTopLeft} variant="light" size="sm" /> Trilhas obrigatórias com rastreabilidade</div>
+        </div>
+      </div>
+    </div>
+  );
 });
 
-const signInSchema = z.object({
-  email: z.string().email("Email inválido").max(255),
-  password: z.string().min(1, "Senha é obrigatória").max(100),
-});
+function AuthFlipCard({ initialRegisterView }: AuthFlipCardProps) {
+  const navigate = useNavigate();
+  const reducedMotion = useReducedMotion();
+  const [isRegisterView, setIsRegisterView] = useState(initialRegisterView);
+  const { signIn, signUp } = useAuth();
 
-export default function Auth() {
-  const [searchParams] = useSearchParams();
-  const isSignUp = searchParams.get("mode") === "signup";
-  const [mode, setMode] = useState<"signin" | "signup">(isSignUp ? "signup" : "signin");
-  const [direction, setDirection] = useState<"forward" | "backward">(isSignUp ? "forward" : "backward");
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const loginContentRef = useRef<HTMLDivElement>(null);
+  const registerContentRef = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState<number>(440);
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
-  const navigate = useNavigate();
-  const reducedMotion = useReducedMotionSafe();
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Ângulo máximo aproximado da página durante o flip
-  const maxFlipAngle = 75;
-  const baseStrength = (() => {
-    const abs = maxFlipAngle;
-    if (abs <= 6) return 0;
-    const t = Math.min(1, (abs - 6) / (abs - 6)); // normaliza para [0,1]
-    // smoothstep
-    return t * t * (3 - 2 * t);
-  })();
+  useLayoutEffect(() => {
+    const scene = sceneRef.current;
+    const loginContent = loginContentRef.current;
+    const registerContent = registerContentRef.current;
+    if (!scene || !loginContent || !registerContent) return;
 
-  const flipVariants = {
-    initial: (custom: "forward" | "backward") =>
-      reducedMotion
-        ? { opacity: 0, y: 16, filter: "blur(4px)" }
-        : {
-            opacity: 0,
-            rotateY: custom === "forward" ? -75 : 75,
-            x: 0,
-            filter: "blur(2px)",
-          },
-    animate: {
-      opacity: 1,
-      rotateY: 0,
-      x: 0,
-      filter: "blur(0px)",
-      transition: {
-        duration: reducedMotion ? 0.2 : 0.6,
-        ease: reducedMotion ? motionConfig.easeOut : ([0.16, 1, 0.3, 1] as any),
-      },
-    },
-    exit: (custom: "forward" | "backward") =>
-      reducedMotion
-        ? { opacity: 0, y: -16, filter: "blur(4px)" }
-        : {
-            opacity: 0,
-            rotateY: custom === "forward" ? 75 : -75,
-            x: 0,
-            filter: "blur(3px)",
-            transition: {
-              duration: 0.55,
-              ease: [0.16, 1, 0.3, 1] as any,
-            },
-          },
+    const updateHeight = () => {
+      const loginHeight = loginContent.scrollHeight;
+      const registerHeight = registerContent.scrollHeight;
+      const targetHeight = isRegisterView ? registerHeight : loginHeight;
+      setCardHeight(Math.max(540, Math.ceil(targetHeight + 56)));
+    };
+
+    updateHeight();
+
+    const observer = new ResizeObserver(() => updateHeight());
+    observer.observe(loginContent);
+    observer.observe(registerContent);
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, [isRegisterView]);
+
+  const goToRegister = () => {
+    setErrorMessage("");
+    setIsRegisterView(true);
   };
 
-  const foldVariants = {
-    initial: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.62,
-    },
-    animate: {
-      opacity: 0,
-      transition: { duration: reducedMotion ? 0.2 : 0.6, ease: [0.16, 1, 0.3, 1] as any },
-    },
-    exit: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.62,
-    },
+  const goToLogin = () => {
+    setErrorMessage("");
+    setIsRegisterView(false);
   };
 
-  const specVariants = {
-    initial: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.48,
-    },
-    animate: {
-      opacity: 0,
-      transition: { duration: reducedMotion ? 0.2 : 0.6, ease: [0.16, 1, 0.3, 1] as any },
-    },
-    exit: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.48,
-    },
-  };
-
-  const vignetteVariants = {
-    initial: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.22,
-    },
-    animate: {
-      opacity: 0,
-      transition: { duration: reducedMotion ? 0.2 : 0.6, ease: [0.16, 1, 0.3, 1] as any },
-    },
-    exit: {
-      opacity: reducedMotion ? 0 : baseStrength * 0.22,
-    },
-  };
-
-  const shadowVariants = {
-    initial: (custom: "forward" | "backward") =>
-      reducedMotion
-        ? { opacity: 0 }
-        : {
-            opacity: 0.25,
-            x: custom === "forward" ? -8 : 8,
-          },
-    animate: {
-      opacity: 0.45,
-      x: 0,
-      transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as any },
-    },
-    exit: {
-      opacity: 0,
-      x: 0,
-      transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] as any },
-    },
-  };
-
-  const handleSwitchMode = (next: "signin" | "signup") => {
-    if (next === mode) return;
-    setDirection(next === "signup" ? "forward" : "backward");
-    setMode(next);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>, registerMode: boolean) => {
+    event.preventDefault();
+    setErrorMessage("");
     setLoading(true);
 
     try {
-      if (mode === "signup") {
-        const result = signUpSchema.safeParse({ fullName, email, password });
-        if (!result.success) {
-          const fieldErrors: Record<string, string> = {};
-          result.error.errors.forEach((err) => {
-            if (err.path[0]) {
-              fieldErrors[err.path[0] as string] = err.message;
-            }
-          });
-          setErrors(fieldErrors);
-          setLoading(false);
+      if (registerMode) {
+        if (!fullName.trim()) {
+          setErrorMessage("Informe seu nome completo.");
           return;
         }
-
-        const { error } = await signUp(email, password, fullName);
-        if (!error) {
-          navigate("/dashboard");
+        const { error } = await signUp(email, password, fullName.trim());
+        if (error) {
+          setErrorMessage(error.message);
+          return;
         }
       } else {
-        const result = signInSchema.safeParse({ email, password });
-        if (!result.success) {
-          const fieldErrors: Record<string, string> = {};
-          result.error.errors.forEach((err) => {
-            if (err.path[0]) {
-              fieldErrors[err.path[0] as string] = err.message;
-            }
-          });
-          setErrors(fieldErrors);
-          setLoading(false);
+        const { error } = await signIn(email, password);
+        if (error) {
+          setErrorMessage(error.message);
           return;
         }
-
-        const { error } = await signIn(email, password);
-        if (!error) {
-          navigate("/dashboard");
-        }
       }
+
+      navigate("/escola");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-dvh overflow-x-clip bg-background">
-      {/* Left side - Form */}
-      <div className="flex flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md" style={{ perspective: 1600 }}>
-          <Link
-            to="/"
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 focus-ring rounded-lg w-fit"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Voltar ao início
-          </Link>
-
-          <div className="flex items-center gap-3 mb-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary shadow-card">
-              <BookOpen className="h-6 w-6 text-primary-foreground" aria-hidden />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-xl font-bold text-foreground">
-                ESCOLA MORINGA
-              </span>
-            </div>
-          </div>
-
-          <AnimatePresence mode="wait" initial={false} custom={direction}>
-            <motion.div
-              key={mode}
-              className="relative rounded-2xl border border-border bg-card shadow-xl px-6 py-8 sm:px-8 overflow-hidden"
-              style={{ transformStyle: "preserve-3d" }}
-              custom={direction}
-              variants={flipVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-            >
-              {/* Cast shadow */}
-              <motion.div
-                aria-hidden
-                className="pointer-events-none absolute -inset-4 rounded-3xl bg-black/40 blur-2xl"
-                variants={shadowVariants}
-                custom={direction}
-              />
-              {/* Fold shadow */}
-              {!reducedMotion && (
-                <motion.div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-1/2 w-1/3 -translate-x-1/2 mix-blend-multiply"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(to right, rgba(0,0,0,0) 49.4%, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 50.6%)",
-                  }}
-                  variants={foldVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                />
-              )}
-              {/* Specular highlight */}
-              {!reducedMotion && (
-                <motion.div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-1/2 w-1/3 -translate-x-1/2"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(to right, rgba(255,255,255,0) 49.4%, rgba(255,255,255,1) 50%, rgba(255,255,255,0) 50.6%)",
-                  }}
-                  variants={specVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                />
-              )}
-              {/* Vignette sutil para profundidade */}
-              {!reducedMotion && (
-                <motion.div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 rounded-[1.5rem] bg-[radial-gradient(circle_at_center,_rgba(0,0,0,0.9),_transparent_70%)] mix-blend-multiply"
-                  variants={vignetteVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                />
-              )}
-
-              <div className="relative z-10">
-                <h2 className="font-heading text-3xl font-bold text-foreground mb-2">
-                  {mode === "signin" ? "Bem-vindo de volta!" : "Crie sua conta"}
-                </h2>
-                <p className="text-muted-foreground mb-8">
-                  {mode === "signin"
-                    ? "Entre para acessar seus cursos"
-                    : "Junte-se à nossa comunidade de agricultores"}
-                </p>
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  {mode === "signup" && (
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Nome completo</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="Seu nome"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                {errors.fullName && (
-                  <p className="text-sm text-destructive">{errors.fullName}</p>
-                )}
-              </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div
+      ref={sceneRef}
+      className="auth-flip-scene transition-[height] duration-300 ease-out"
+      style={{ height: cardHeight }}
+    >
+            {reducedMotion ? (
+              <div className="auth-flip-face relative rounded-3xl border border-border bg-white/90 px-6 py-8 pb-14 shadow-xl backdrop-blur-xl sm:px-8">
+                <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-brand-cyan/20 blur-3xl" />
+                <div className="relative z-10">
+                  <h2 className="mb-2 font-heading text-3xl font-bold text-foreground">
+                    {isRegisterView ? "Crie sua conta corporativa" : "Acesse sua área corporativa"}
+                  </h2>
+                  <p className="mb-8 text-muted-foreground">
+                    {isRegisterView
+                      ? "Cadastre-se para iniciar treinamentos, onboarding e trilhas obrigatórias."
+                      : "Centralize treinamentos, progresso e materiais da sua empresa."}
+                  </p>
+                  <form className="space-y-4" onSubmit={(event) => handleSubmit(event, isRegisterView)}>
+                    {isRegisterView && (
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Nome completo</label>
+                        <Input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="mt-1"
+                          placeholder="Seu nome"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">E-mail corporativo</label>
                       <Input
-                        id="email"
                         type="email"
-                        placeholder="seu@email.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="pl-10"
+                        className="mt-1"
+                        placeholder="voce@email.com"
+                        required
                       />
                     </div>
-                    {errors.email && (
-                      <p className="text-sm text-destructive">{errors.email}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Senha</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Senha</label>
                       <Input
-                        id="password"
                         type="password"
-                        placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="pl-10"
+                        className="mt-1"
+                        placeholder="********"
+                        minLength={6}
+                        required
                       />
                     </div>
-                    {errors.password && (
-                      <p className="text-sm text-destructive">{errors.password}</p>
+                    {errorMessage && (
+                      <p className="text-sm text-destructive" role="alert">
+                        {errorMessage}
+                      </p>
                     )}
-                  </div>
-
-                  <Button type="submit" className="w-full" size="lg" disabled={loading}>
-                    {loading
-                      ? "Carregando..."
-                      : mode === "signin"
-                      ? "Entrar"
-                      : "Criar conta"}
-                  </Button>
-                </form>
-
-                <div className="mt-6 text-center">
-                  {mode === "signin" ? (
-                    <p className="text-sm text-muted-foreground">
-                      Não tem uma conta?{" "}
+                    <Button type="submit" disabled={loading} loading={loading} variant="cta" size="lg" className="w-full">
+                      {isRegisterView ? "Criar conta" : "Entrar"}
+                    </Button>
+                  </form>
+                  <p className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-sm text-brand-navy/70">
+                    {isRegisterView ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
+                    <button
+                      type="button"
+                      onClick={isRegisterView ? goToLogin : goToRegister}
+                      className="inline-flex items-center rounded-full border border-brand-blue/15 bg-brand-blue/10 px-3 py-1 font-bold text-brand-blue transition-all hover:-translate-y-0.5 hover:bg-brand-blue/15 hover:text-brand-navy focus-ring"
+                    >
+                      {isRegisterView ? "Entrar" : "Criar conta"}
+                    </button>
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className={`auth-flip-card ${isRegisterView ? "is-flipped" : ""}`}>
+                <div className="auth-flip-face auth-flip-front rounded-3xl border border-border bg-white/90 px-6 py-8 pb-14 shadow-xl backdrop-blur-xl sm:px-8">
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-brand-cyan/20 blur-3xl" />
+                  <div ref={loginContentRef} className="relative z-10">
+                    <h2 className="mb-2 font-heading text-3xl font-bold text-foreground">
+                      Acesse sua área corporativa
+                    </h2>
+                    <p className="mb-8 text-muted-foreground">
+                      Centralize treinamentos, progresso e materiais da sua empresa.
+                    </p>
+                    <form className="space-y-4" onSubmit={(event) => handleSubmit(event, false)}>
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">E-mail corporativo</label>
+                        <Input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="mt-1"
+                          placeholder="voce@email.com"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Senha</label>
+                        <Input
+                          type="password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="mt-1"
+                          placeholder="********"
+                          minLength={6}
+                          required
+                        />
+                      </div>
+                      {errorMessage && (
+                        <p className="text-sm text-destructive" role="alert">
+                          {errorMessage}
+                        </p>
+                      )}
+                      <Button type="submit" disabled={loading} loading={loading} variant="cta" size="lg" className="w-full">
+                        Entrar
+                      </Button>
+                    </form>
+                    <p className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-sm text-brand-navy/70">
+                      Ainda não tem conta?{" "}
                       <button
-                        onClick={() => handleSwitchMode("signup")}
-                        className="relative inline-flex items-center font-semibold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
-                          after:block after:h-[2px] after:w-0 after:bg-current after:transition-all after:duration-200 hover:after:w-full"
+                        type="button"
+                        onClick={goToRegister}
+                        className="inline-flex items-center rounded-full border border-brand-blue/15 bg-brand-blue/10 px-3 py-1 font-bold text-brand-blue transition-all hover:-translate-y-0.5 hover:bg-brand-blue/15 hover:text-brand-navy focus-ring"
                       >
-                        Cadastre-se
+                        Criar conta
                       </button>
                     </p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Já tem uma conta?{" "}
+                  </div>
+                </div>
+
+                <div className="auth-flip-face auth-flip-back rounded-3xl border border-border bg-white/90 px-6 py-8 pb-14 shadow-xl backdrop-blur-xl sm:px-8">
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-brand-cyan/20 blur-3xl" />
+                  <div ref={registerContentRef} className="relative z-10">
+                    <h2 className="mb-2 font-heading text-3xl font-bold text-foreground">
+                      Crie sua conta corporativa
+                    </h2>
+                    <p className="mb-8 text-muted-foreground">
+                      Cadastre-se para iniciar treinamentos, onboarding e trilhas obrigatórias.
+                    </p>
+                    <form className="space-y-4" onSubmit={(event) => handleSubmit(event, true)}>
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Nome completo</label>
+                        <Input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="mt-1"
+                          placeholder="Seu nome"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">E-mail corporativo</label>
+                        <Input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="mt-1"
+                          placeholder="voce@email.com"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Senha</label>
+                        <Input
+                          type="password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="mt-1"
+                          placeholder="********"
+                          minLength={6}
+                          required
+                        />
+                      </div>
+                      {errorMessage && (
+                        <p className="text-sm text-destructive" role="alert">
+                          {errorMessage}
+                        </p>
+                      )}
+                      <Button type="submit" disabled={loading} loading={loading} variant="cta" size="lg" className="w-full">
+                        Criar conta
+                      </Button>
+                    </form>
+                    <p className="mt-8 flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-sm text-brand-navy/70">
+                      Já tem conta?{" "}
                       <button
-                        onClick={() => handleSwitchMode("signin")}
-                        className="relative inline-flex items-center font-semibold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
-                          after:block after:h-[2px] after:w-0 after:bg-current after:transition-all after:duration-200 hover:after:w-full"
+                        type="button"
+                        onClick={goToLogin}
+                        className="inline-flex items-center rounded-full border border-brand-blue/15 bg-brand-blue/10 px-3 py-1 font-bold text-brand-blue transition-all hover:-translate-y-0.5 hover:bg-brand-blue/15 hover:text-brand-navy focus-ring"
                       >
                         Entrar
                       </button>
                     </p>
-                  )}
+                  </div>
                 </div>
               </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
+            )}
+    </div>
+  );
+}
 
-      {/* Right side - Image */}
-      <div className="hidden lg:flex flex-1 bg-gradient-hero items-center justify-center p-12">
-        <div className="max-w-lg text-center text-primary-foreground">
-          <h3 className="font-heading text-3xl font-bold mb-4">
-            Aprenda sobre Moringa
-          </h3>
-          <p className="text-lg opacity-90 mb-6">
-            Acesse ebooks, vídeos e conteúdos exclusivos sobre cultivo,
-            benefícios e comercialização da moringa oleifera.
-          </p>
-          <div className="grid grid-cols-3 gap-4 text-sm">
-            <div className="bg-primary-foreground/10 rounded-lg p-4">
-              <div className="font-heading text-2xl font-bold">100+</div>
-              <div className="opacity-80">Aulas</div>
-            </div>
-            <div className="bg-primary-foreground/10 rounded-lg p-4">
-              <div className="font-heading text-2xl font-bold">50+</div>
-              <div className="opacity-80">Livros</div>
-            </div>
-            <div className="bg-primary-foreground/10 rounded-lg p-4">
-              <div className="font-heading text-2xl font-bold">1000+</div>
-              <div className="opacity-80">Alunos</div>
-            </div>
-          </div>
+export default function Auth() {
+  const location = useLocation();
+  const initialRegisterView = location.pathname === "/cadastro";
+
+  return (
+    <div className="relative flex min-h-dvh overflow-x-clip bg-background text-foreground">
+      <div className="pointer-events-none absolute inset-0 premium-noise" />
+      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full va-orb blur-2xl" />
+      <div className="relative flex flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="w-full sm:mx-auto sm:max-w-md">
+          <Link
+            to="/login"
+            className="mb-8 flex w-fit items-center gap-2 rounded-xl border border-border bg-white/80 px-3 py-2 text-muted-foreground shadow-sm transition hover:bg-white hover:text-foreground focus-ring"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Voltar ao login
+          </Link>
+
+          <BrandMark className="mb-6 sm:mb-8" subtitle="Enterprise Digital Intelligence" />
+          <details className="mb-6 rounded-2xl border border-brand-blue/20 bg-gradient-to-br from-brand-navy/8 via-white/80 to-brand-purple/10 p-4 shadow-sm lg:hidden">
+            <summary className="cursor-pointer list-none font-heading text-sm font-semibold text-brand-navy outline-none [&::-webkit-details-marker]:hidden">
+              Plataforma enterprise — segurança e trilhas corporativas
+            </summary>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Treinamentos com rastreio de progresso, materiais protegidos e experiência alinhada ao padrão digital V.A.
+            </p>
+          </details>
+          <AuthFlipCard initialRegisterView={initialRegisterView} />
         </div>
       </div>
+      <AuthRightPanel />
     </div>
   );
 }

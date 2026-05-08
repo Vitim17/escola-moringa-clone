@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
-import logoImg from "@/assets/Icone_da_empresa_preto-removebg-preview.png";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 const landingNavClass =
   "rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -34,38 +34,37 @@ export function Header() {
       <header
         className={`fixed left-0 top-0 z-50 w-full transition-all duration-400 ${
           scrolled
-            ? "bg-[#0f2d1a]/95 py-3 shadow-md backdrop-blur-md"
+            ? "bg-brand-navy/95 py-3 shadow-md backdrop-blur-md"
             : "bg-transparent py-5"
         }`}
       >
         <div className="container mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-5">
           <Link to="/" className="flex min-w-0 items-center gap-2 text-white no-underline">
-            <i className="fa-solid fa-leaf shrink-0 text-[#c8a84b]" />
-            <span className="truncate font-heading text-lg font-bold sm:text-xl">Escola Moringa</span>
+            <BrandMark textClassName="[&_p]:text-white" subtitle="Corporate Learning" />
           </Link>
 
           <nav className="hidden items-center gap-6 md:flex">
             <a
               href="#about"
-              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-brand-cyan after:transition-all hover:text-white hover:after:w-full"
             >
               O que é
             </a>
             <a
               href="#for-whom"
-              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-brand-cyan after:transition-all hover:text-white hover:after:w-full"
             >
               Para quem
             </a>
             <a
               href="#plans"
-              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-brand-cyan after:transition-all hover:text-white hover:after:w-full"
             >
               Planos
             </a>
             <a
               href="#faq"
-              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-[#c8a84b] after:transition-all hover:text-white hover:after:w-full"
+              className="relative text-sm font-medium text-white/85 transition-colors after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-brand-cyan after:transition-all hover:text-white hover:after:w-full"
             >
               FAQ
             </a>
@@ -75,7 +74,7 @@ export function Header() {
             {user ? (
               <>
                 <Link
-                  to="/dashboard"
+                  to="/escola"
                   className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
                 >
                   Minha área
@@ -91,14 +90,14 @@ export function Header() {
             ) : (
               <>
                 <Link
-                  to="/auth"
+                  to="/login"
                   className="hidden text-sm font-medium text-white/85 transition-colors hover:text-white sm:inline-flex"
                 >
                   Entrar
                 </Link>
                 <a
                   href="#plans"
-                  className="hidden rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-sm font-semibold text-[#0f2d1a] transition-all hover:-translate-y-0.5 hover:shadow-md sm:inline-flex"
+                  className="hidden rounded bg-gradient-accent px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-md sm:inline-flex"
                 >
                   Assinar Agora
                 </a>
@@ -116,7 +115,7 @@ export function Header() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-[#0f2d1a]/95 px-5 py-4 backdrop-blur-md md:hidden">
+          <div className="border-t border-white/10 bg-brand-navy/95 px-5 py-4 backdrop-blur-md md:hidden">
             <nav className="flex flex-col gap-3">
               <a
                 href="#about"
@@ -149,7 +148,7 @@ export function Header() {
               {user ? (
                 <>
                   <Link
-                    to="/dashboard"
+                    to="/escola"
                     className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -169,7 +168,7 @@ export function Header() {
               ) : (
                 <>
                   <Link
-                    to="/auth"
+                    to="/login"
                     className="mt-2 rounded border border-white/30 px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -177,7 +176,7 @@ export function Header() {
                   </Link>
                   <a
                     href="#plans"
-                    className="mt-2 rounded bg-gradient-to-r from-[#c8a84b] via-[#e6c547] to-[#c8a84b] px-5 py-2.5 text-center text-sm font-semibold text-[#0f2d1a]"
+                    className="mt-2 rounded bg-gradient-accent px-5 py-2.5 text-center text-sm font-semibold text-white"
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     Assinar Agora
@@ -198,16 +197,13 @@ export function Header() {
           to="/"
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-3"
         >
-          <img src={logoImg} alt="Escola Moringa" className="h-9 w-auto shrink-0 sm:h-10" />
-          <span className="truncate font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
-            Escola Moringa
-          </span>
+          <BrandMark subtitle="Corporate Learning" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Principal">
           {user ? (
             <>
-              <Link to="/dashboard" className={landingNavClass}>
+              <Link to="/escola" className={landingNavClass}>
                 Minha área
               </Link>
               {isAdmin && (
@@ -227,7 +223,7 @@ export function Header() {
                 Início
               </Link>
               <Button asChild variant="outline" size="sm" className="ml-1 border-border/80">
-                <Link to="/auth">Área do aluno</Link>
+                <Link to="/login">Portal corporativo</Link>
               </Button>
               <Button asChild variant="hero" size="sm" className="ml-1 shadow-sm">
                 <Link to="/#plans">Quero assinar</Link>
@@ -253,7 +249,7 @@ export function Header() {
             {user ? (
               <>
                 <Link
-                  to="/dashboard"
+                  to="/escola"
                   className="rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -284,8 +280,8 @@ export function Header() {
                   Início
                 </Link>
                 <Button asChild variant="outline" className="mt-2 w-full">
-                  <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
-                    Área do aluno
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                    Portal corporativo
                   </Link>
                 </Button>
                 <Button asChild variant="hero" className="mt-2 w-full">

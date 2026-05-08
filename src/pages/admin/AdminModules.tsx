@@ -254,7 +254,7 @@ export default function AdminModules() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm("Excluir esta categoria? Os vídeos e livros perderão a referência.")) return;
+    if (!confirm("Excluir esta categoria? Os vídeos e materiais perderão a referência.")) return;
     try {
       await supabase.from("videos").update({ category_id: null }).eq("category_id", id);
       await supabase.from("ebooks").update({ category_id: null }).eq("category_id", id);
@@ -337,7 +337,7 @@ export default function AdminModules() {
         <div>
           <h2 className="font-heading text-2xl font-bold text-foreground">Módulos & Categorias</h2>
           <p className="text-muted-foreground">
-            Organize os cursos em módulos e categorias para facilitar o acesso dos alunos
+            Organize treinamentos em módulos e categorias para facilitar o acesso dos colaboradores
           </p>
         </div>
         <Button onClick={() => { resetModuleForm(); setModuleDialogOpen(true); }}>
@@ -348,10 +348,10 @@ export default function AdminModules() {
 
       {/* Unassigned content warning */}
       {(unassignedVideos.length > 0 || unassignedEbooks.length > 0) && (
-        <Card className="border-amber-200 bg-amber-50/50">
+        <Card className="border-brand-purple/20 bg-brand-purple/5">
           <CardContent className="p-4">
-            <p className="text-sm font-medium text-amber-800 mb-2">
-              Conteúdo sem categoria ({unassignedVideos.length} vídeos, {unassignedEbooks.length} livros)
+            <p className="text-sm font-medium text-brand-violet mb-2">
+              Conteúdo sem categoria ({unassignedVideos.length} vídeos, {unassignedEbooks.length} materiais)
             </p>
             <div className="flex flex-wrap gap-2">
               {unassignedVideos.map((v) => (
@@ -377,7 +377,7 @@ export default function AdminModules() {
           <Layers className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="font-heading font-semibold text-lg mb-2">Nenhum módulo criado</h3>
           <p className="text-muted-foreground mb-4">
-            Crie módulos para organizar os cursos da escola.
+            Crie módulos para organizar os treinamentos da plataforma.
           </p>
           <Button onClick={() => { resetModuleForm(); setModuleDialogOpen(true); }}>
             <Plus className="h-4 w-4 mr-2" />
@@ -414,7 +414,7 @@ export default function AdminModules() {
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                           <span>{moduleCats.length} categorias</span>
                           <span>{counts.videos} vídeos</span>
-                          <span>{counts.ebooks} livros</span>
+                          <span>{counts.ebooks} materiais</span>
                         </div>
                       </div>
                     </div>
@@ -484,7 +484,7 @@ export default function AdminModules() {
                                       key={e.id}
                                       className="flex items-center gap-2 p-2 rounded-lg bg-muted/50"
                                     >
-                                      <BookOpen className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />
+                                      <BookOpen className="h-3.5 w-3.5 text-brand-blue flex-shrink-0" />
                                       <span className="text-sm truncate">{e.title}</span>
                                     </div>
                                   ))}

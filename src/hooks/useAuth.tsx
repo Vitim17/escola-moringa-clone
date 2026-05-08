@@ -8,6 +8,10 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  profileRole: "aluno" | "tutor" | "admin" | null;
+  tutorRequestStatus: "none" | "pending" | "approved" | "rejected" | null;
+  isTutorApproved: boolean;
+  isProfileActive: boolean;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -20,6 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [profileRole, setProfileRole] = useState<"aluno" | "tutor" | "admin" | null>(null);
+  const [tutorRequestStatus, setTutorRequestStatus] = useState<"none" | "pending" | "approved" | "rejected" | null>(null);
+  const [isProfileActive, setIsProfileActive] = useState(true);
   const { toast } = useToast();
 
   const checkAdminRole = async (userId: string) => {
@@ -28,45 +35,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("user_roles")
         .select("role")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
+      if (data?.role === "admin") return true;
 
-      if (error) {
-        console.error("Error checking role:", error);
-        return false;
-      }
-
-      return data?.role === "admin";
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle();
+      return profile?.role === "admin";
     } catch (err) {
       console.error("Error checking admin role:", err);
       return false;
     }
   };
 
-  useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        // Defer admin check with setTimeout
-        if (session?.user) {
-          setTimeout(() => {
-            checkAdminRole(session.user.id).then(setIsAdmin);
-          }, 0);
-        } else {
-          setIsAdmin(false);
-        }
-      }
-    );
+  const fetchProfileRole = async (userId: string) => {
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("role, tutor_request_status, is_active")
+        .eq("id", userId)
+        .maybeSingle();
+      setProfileRole((data?.role as "aluno" | "tutor" | "admin" | null) ?? null);
+      setTutorRequestStatus((data?.tutor_request_status as "none" | "pending" | "approved" | "rejected" | null) ?? null);
+      setIsProfileActive(Boolean(data?.is_active ?? true));
+    } catch {
+      setProfileRole(null);
+      setTutorRequestStatus(null);
+      setIsProfileActive(true);
+    }
+  };
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        checkAdminRole(session.user.id).then(setIsAdmin);
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      if (nextSession?.user) {
+        void Promise.all([
+          checkAdminRole(nextSession.user.id).then(setIsAdmin),
+          fetchProfileRole(nextSession.user.id),
+        ]);
+      } else {
+        setIsAdmin(false);
+        setProfileRole(null);
+        setTutorRequestStatus(null);
+        setIsProfileActive(true);
+      }
+    });
+
+    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+      if (currentSession?.user) {
+        void Promise.all([
+          checkAdminRole(currentSession.user.id).then(setIsAdmin),
+          fetchProfileRole(currentSession.user.id),
+        ]).finally(() => setLoading(false));
+        return;
       }
       setLoading(false);
     });
@@ -77,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string, fullName: string) => {
     try {
       const redirectUrl = `${window.location.origin}/`;
-      
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -100,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       toast({
         title: "Cadastro realizado!",
-        description: "Bem-vindo à Escola Moringa!",
+        description: "Bem-vindo à V.A Academy!",
       });
 
       return { error: null };
@@ -139,6 +167,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setIsAdmin(false);
+    setProfileRole(null);
+    setTutorRequestStatus(null);
     toast({
       title: "Logout realizado",
       description: "Até logo!",
@@ -146,7 +176,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, signUp, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        isAdmin,
+        profileRole,
+        tutorRequestStatus,
+        isTutorApproved: profileRole === "tutor" && tutorRequestStatus === "approved",
+        isProfileActive,
+        signUp,
+        signIn,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

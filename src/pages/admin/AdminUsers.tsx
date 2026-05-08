@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, UserCheck, UserX, Loader2, Shield, Users, AlertCircle } from "lucide-react";
+import { Search, UserCheck, UserX, Loader2, Shield, Users } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -27,6 +27,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { DataTablePremium, MetricCardPremium, PageHeaderPremium, SearchInputPremium, StatusBadgePremium } from "@/components/premium";
 
 interface UserProfile {
   id: string;
@@ -40,13 +42,6 @@ interface UserProfile {
 interface UserRole {
   user_id: string;
   role: "admin" | "student";
-}
-
-interface UserSession {
-  id: string;
-  user_id: string;
-  created_at: string;
-  updated_at: string;
 }
 
 export default function AdminUsers() {
@@ -99,6 +94,7 @@ export default function AdminUsers() {
   }, []);
 
   const toggleUserActive = async (userId: string, currentStatus: boolean) => {
+    if (!confirm(`Deseja ${currentStatus ? "desativar" : "ativar"} este usuário?`)) return;
     try {
       const { error } = await supabase
         .from("profiles")
@@ -152,7 +148,7 @@ export default function AdminUsers() {
 
       toast({
         title: "Papel atualizado",
-        description: `Usuário agora é ${newRole === "admin" ? "Administrador" : "Aluno"}.`,
+        description: `Usuário agora é ${newRole === "admin" ? "Administrador" : "Colaborador"}.`,
       });
 
       setRoleDialogOpen(false);
@@ -192,55 +188,123 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Usuários</h2>
-          <p className="text-muted-foreground">Gerencie os usuários da plataforma</p>
-        </div>
+      <PageHeaderPremium
+        title="Gestão de Usuários"
+        subtitle="Controle status de acesso e perfil administrativo da plataforma."
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <MetricCardPremium label="Total de usuários" value={users.length} icon={Users} />
+        <MetricCardPremium label="Usuários ativos" value={activeUsersCount} icon={UserCheck} />
+        <MetricCardPremium label="Administradores" value={adminUsersCount} icon={Shield} />
       </div>
 
-      {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="border rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Total de Usuários</p>
-              <p className="text-2xl font-bold">{users.length}</p>
-            </div>
-            <Users className="h-8 w-8 text-blue-500" />
-          </div>
-        </div>
-        <div className="border rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Usuários Ativos</p>
-              <p className="text-2xl font-bold">{activeUsersCount}</p>
-            </div>
-            <UserCheck className="h-8 w-8 text-green-500" />
-          </div>
-        </div>
-        <div className="border rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Administradores</p>
-              <p className="text-2xl font-bold">{adminUsersCount}</p>
-            </div>
-            <Shield className="h-8 w-8 text-purple-500" />
-          </div>
-        </div>
+      <SearchInputPremium value={searchTerm} onChange={setSearchTerm} placeholder="Buscar por nome ou e-mail..." />
+
+      <div className="space-y-3 lg:hidden">
+        {filteredUsers.map((user) => (
+          <Card key={user.id} className="overflow-hidden border-brand-blue/15 shadow-card">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-medium leading-snug">
+                    <span className="truncate">{user.full_name}</span>
+                    {sessions[user.id] && user.is_active && (
+                      <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-brand-blue" title="Ativo" />
+                    )}
+                  </p>
+                  <p className="break-all text-xs text-muted-foreground">{user.email}</p>
+                </div>
+                <StatusBadgePremium active={getUserRole(user) === "admin"} activeLabel="Admin" inactiveLabel="Colaborador" />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <StatusBadgePremium active={user.is_active} />
+                <span className="text-xs text-muted-foreground">
+                  Cadastro:{" "}
+                  {new Date(user.created_at).toLocaleDateString("pt-BR", {
+                    day: "2-digit",
+                    month: "2-digit",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-2 border-t bg-muted/25 p-4 sm:flex-row">
+              <Dialog
+                open={roleDialogOpen && selectedUser?.id === user.id}
+                onOpenChange={(open) => {
+                  setRoleDialogOpen(open);
+                  if (!open) setSelectedUser(null);
+                }}
+              >
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full sm:flex-1"
+                    onClick={() => {
+                      setSelectedUser(user);
+                      setRoleDialogOpen(true);
+                    }}
+                  >
+                    <Shield className="mr-2 h-4 w-4" />
+                    Alterar papel
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Alterar papel do usuário</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <p className="text-sm text-muted-foreground">
+                      Usuário: <strong>{user.full_name}</strong> ({user.email})
+                    </p>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Papel</label>
+                      <Select
+                        defaultValue={getUserRole(user)}
+                        onValueChange={(value: "admin" | "student") => {
+                          updateUserRole(user, value);
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="student">Colaborador</SelectItem>
+                          <SelectItem value="admin">Administrador</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              <Button
+                variant={user.is_active ? "outline" : "default"}
+                className="w-full sm:flex-1"
+                onClick={() => toggleUserActive(user.id, user.is_active)}
+              >
+                {user.is_active ? (
+                  <>
+                    <UserX className="mr-2 h-4 w-4" />
+                    Desativar acesso
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="mr-2 h-4 w-4" />
+                    Ativar acesso
+                  </>
+                )}
+              </Button>
+            </CardFooter>
+          </Card>
+        ))}
+        {filteredUsers.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">Nenhum usuário encontrado</p>
+        ) : null}
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar usuário..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10"
-        />
-      </div>
-
-      <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
+      <DataTablePremium className="hidden lg:block">
         <Table className="min-w-[600px]">
           <TableHeader>
             <TableRow>
@@ -266,22 +330,20 @@ export default function AdminUsers() {
                     <div className="flex items-center gap-2">
                       {user.full_name}
                       {sessions[user.id] && user.is_active && (
-                        <div className="h-2 w-2 rounded-full bg-green-500" title="Ativo" />
+                        <div className="h-2 w-2 rounded-full bg-brand-blue" title="Ativo" />
                       )}
                     </div>
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
                   <TableCell>
-                    <Badge
-                      variant={getUserRole(user) === "admin" ? "default" : "secondary"}
-                    >
-                      {getUserRole(user) === "admin" ? "Admin" : "Aluno"}
-                    </Badge>
+                    <StatusBadgePremium
+                      active={getUserRole(user) === "admin"}
+                      activeLabel="Admin"
+                      inactiveLabel="Colaborador"
+                    />
                   </TableCell>
                   <TableCell>
-                    <Badge variant={user.is_active ? "default" : "destructive"}>
-                      {user.is_active ? "Ativo" : "Inativo"}
-                    </Badge>
+                    <StatusBadgePremium active={user.is_active} />
                   </TableCell>
                   <TableCell>
                     {new Date(user.created_at).toLocaleDateString("pt-BR", {
@@ -292,12 +354,21 @@ export default function AdminUsers() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <Dialog open={roleDialogOpen && selectedUser?.id === user.id}>
+                      <Dialog
+                        open={roleDialogOpen && selectedUser?.id === user.id}
+                        onOpenChange={(open) => {
+                          setRoleDialogOpen(open);
+                          if (!open) setSelectedUser(null);
+                        }}
+                      >
                         <DialogTrigger asChild>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setSelectedUser(user)}
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setRoleDialogOpen(true);
+                            }}
                           >
                             <Shield className="h-4 w-4" />
                           </Button>
@@ -322,7 +393,7 @@ export default function AdminUsers() {
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="student">Aluno</SelectItem>
+                                  <SelectItem value="student">Colaborador</SelectItem>
                                   <SelectItem value="admin">Administrador</SelectItem>
                                 </SelectContent>
                               </Select>
@@ -332,7 +403,7 @@ export default function AdminUsers() {
                       </Dialog>
 
                       <Button
-                        variant="ghost"
+                        variant={user.is_active ? "ghost" : "outline"}
                         size="sm"
                         onClick={() => toggleUserActive(user.id, user.is_active)}
                         title={user.is_active ? "Desativar usuário" : "Ativar usuário"}
@@ -350,7 +421,7 @@ export default function AdminUsers() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </DataTablePremium>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { IconBadge } from "./IconBadge";
 
 export interface StatCardProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
@@ -31,7 +32,7 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
       <div
         ref={ref}
         className={cn(
-          "rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]",
+          "rounded-2xl border border-border bg-card/80 p-4 shadow-[var(--shadow-card)] backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]",
           inverted &&
             "bg-white/10 border-white/20 [&_.text-muted-foreground]:text-primary-foreground/80 [&_.text-foreground]:text-primary-foreground [&_.text-primary]:text-primary-foreground",
           className
@@ -40,15 +41,12 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
       >
         <div className="flex items-center gap-3">
           {icon && (
-            <div
-              className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary",
-                inverted && "bg-white/20 text-primary-foreground"
-              )}
-              aria-hidden
-            >
-              {icon}
-            </div>
+            <IconBadge
+              icon={icon}
+              variant={inverted ? "light" : "blue"}
+              size="md"
+              className={cn(inverted && "border-white/20 bg-white/18 text-white")}
+            />
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -119,7 +120,7 @@ export default function AdminVideos() {
       console.error("Error fetching videos:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar os cursos.",
+        description: "Não foi possível carregar os treinamentos.",
         variant: "destructive",
       });
     } finally {
@@ -239,12 +240,12 @@ export default function AdminVideos() {
       fetchVideos();
     } catch (error) {
       console.error("Error saving video:", error);
-      toast({ title: "Erro", description: "Não foi possível salvar o curso.", variant: "destructive" });
+      toast({ title: "Erro", description: "Não foi possível salvar o treinamento.", variant: "destructive" });
     }
   };
 
   const handleDelete = async (video: Video) => {
-    if (!confirm(`Excluir "${video.title}"? As mensagens de progresso dos alunos serão perdidas.`)) return;
+    if (!confirm(`Excluir "${video.title}"? As mensagens de progresso dos colaboradores serão perdidas.`)) return;
     try {
       if (video.video_url) {
         const videoPath = video.video_url.split("/").slice(-2).join("/");
@@ -395,10 +396,24 @@ export default function AdminVideos() {
 
   return (
     <div className="space-y-6">
+      <Card className="border-brand-blue/20 bg-brand-blue/5">
+        <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-medium text-foreground">Fluxo recomendado atualizado</p>
+            <p className="text-sm text-muted-foreground">
+              As aulas em vídeo agora fazem parte de Cursos &gt; Módulos &gt; Aulas.
+            </p>
+          </div>
+          <Button asChild>
+            <Link to="/admin/cursos">Ir para Cursos</Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Cursos</h2>
-          <p className="text-muted-foreground">Gerencie os cursos em vídeo da plataforma</p>
+          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Treinamentos</h2>
+          <p className="text-muted-foreground">Gerencie aulas e treinamentos em vídeo da plataforma</p>
         </div>
         <div className="flex gap-2">
           <input
@@ -427,7 +442,7 @@ export default function AdminVideos() {
             <DialogTitle>{editingVideo ? "Editar Curso" : "Novo Curso"}</DialogTitle>
             <DialogDescription>
               {editingVideo
-                ? "Edite as informações do curso. Apenas título e vídeo são obrigatórios."
+                ? "Edite as informações do treinamento. Apenas título e vídeo são obrigatórios."
                 : "Preencha as informações. Apenas título e vídeo são obrigatórios."}
             </DialogDescription>
           </DialogHeader>
@@ -469,7 +484,7 @@ export default function AdminVideos() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="video_file">Arquivo do curso (vídeo) {!editingVideo && "*"}</Label>
+              <Label htmlFor="video_file">Arquivo do treinamento (vídeo) {!editingVideo && "*"}</Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="video_file"
@@ -490,7 +505,7 @@ export default function AdminVideos() {
               </div>
               <p className="text-xs text-muted-foreground">Até 1 GB — .mp4, .mov, .mkv, .avi, .webm</p>
               {formData.video_url && (
-                <p className="text-xs text-green-600 flex items-center gap-1">
+                <p className="text-xs text-brand-blue flex items-center gap-1">
                   <CheckCircle2 className="h-3 w-3" /> Vídeo enviado
                 </p>
               )}
@@ -573,7 +588,7 @@ export default function AdminVideos() {
 
           <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
             {bulkItems.map((item, i) => (
-              <Card key={i} className={`border ${item.status === "done" ? "border-green-200 bg-green-50/50" : item.status === "error" ? "border-red-200 bg-red-50/50" : ""}`}>
+              <Card key={i} className={`border ${item.status === "done" ? "border-brand-blue/20 bg-brand-blue/5" : item.status === "error" ? "border-red-200 bg-red-50/50" : ""}`}>
                 <CardContent className="p-3">
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0 space-y-2">
@@ -588,7 +603,7 @@ export default function AdminVideos() {
                         <span>{item.file.name}</span>
                         <span>{formatBytes(item.file.size)}</span>
                         {item.status === "done" && (
-                          <span className="text-green-600 flex items-center gap-1">
+                          <span className="text-brand-blue flex items-center gap-1">
                             <CheckCircle2 className="h-3 w-3" /> Enviado
                           </span>
                         )}
@@ -671,7 +686,7 @@ export default function AdminVideos() {
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
                   <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
-                  <p className="font-medium">Nenhum curso cadastrado</p>
+                  <p className="font-medium">Nenhum treinamento cadastrado</p>
                   <p className="text-sm mt-1">
                     Use "Novo Curso" ou "Upload em Lote" para começar.
                   </p>

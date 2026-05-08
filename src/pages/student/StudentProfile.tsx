@@ -141,7 +141,7 @@ export default function StudentProfile() {
     );
   }
 
-  const userName = fullName || user?.user_metadata?.full_name || "Aluno";
+  const userName = fullName || user?.user_metadata?.full_name || "Colaborador";
   const initials = userName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
   return (
@@ -197,7 +197,7 @@ export default function StudentProfile() {
             Biografia
           </CardTitle>
           <CardDescription>
-            Conte um pouco sobre você. Esta bio aparecerá na Comunidade para outros alunos e tutores.
+            Conte um pouco sobre você. Esta bio aparecerá na Comunidade para outros colaboradores e tutores.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -205,7 +205,7 @@ export default function StudentProfile() {
             id="bio"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            placeholder="Ex: Estudante de agronomia, interessado em sustentabilidade e extensão rural..."
+            placeholder="Ex: Analista de operações, gestor de equipe, colaborador em onboarding..."
             rows={5}
             className="resize-y min-h-[120px]"
             maxLength={500}
@@ -236,7 +236,7 @@ export default function StudentProfile() {
               </div>
             </div>
           ) : tutorRequestStatus === "pending" ? (
-            <Alert className="border-amber-500/50 bg-amber-500/10">
+            <Alert className="border-brand-purple/30 bg-brand-purple/5">
               <AlertDescription className="flex items-center gap-2">
                 <Clock className="h-4 w-4 shrink-0" />
                 Solicitação de tutor enviada. Aguardando aprovação do administrador. Você será notificado quando for aprovado.
@@ -249,7 +249,7 @@ export default function StudentProfile() {
                   <UserCircle className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">Aluno</p>
+                <p className="font-medium text-foreground">Colaborador</p>
                   <p className="text-sm text-muted-foreground">Estou aqui para aprender e trocar ideias.</p>
                 </div>
               </div>

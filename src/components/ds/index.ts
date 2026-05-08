@@ -5,3 +5,4 @@ export type { StatCardProps } from "./StatCard";
 export { SectionHeader } from "./SectionHeader";
 export type { SectionHeaderProps } from "./SectionHeader";
 export { SkeletonList, SkeletonCardGrid, SkeletonDashboard } from "./SkeletonList";
+export { IconBadge } from "./IconBadge";

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,7 +67,7 @@ export default function AdminEbooks() {
       console.error("Error fetching ebooks:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar os livros.",
+        description: "Não foi possível carregar os materiais.",
         variant: "destructive",
       });
     } finally {
@@ -224,10 +225,22 @@ export default function AdminEbooks() {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-brand-blue/20 bg-brand-blue/5 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-medium text-foreground">Fluxo recomendado atualizado</p>
+          <p className="text-sm text-muted-foreground">
+            Materiais PDF agora fazem parte de Cursos &gt; Módulos &gt; Aulas.
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/admin/cursos">Ir para Cursos</Link>
+        </Button>
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Livros Eletrônicos</h2>
-          <p className="text-muted-foreground">Gerencie os livros/PDFs da plataforma</p>
+          <h2 className="font-heading text-2xl font-bold text-foreground">Gestão de Materiais</h2>
+          <p className="text-muted-foreground">Gerencie PDFs, guias e arquivos da plataforma</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>

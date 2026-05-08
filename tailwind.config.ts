@@ -20,8 +20,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "Open Sans", "sans-serif"],
-        heading: ["Playfair Display", "Montserrat", "serif"],
+        sans: ["Inter", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        heading: ["Sora", "Plus Jakarta Sans", "Inter", "sans-serif"],
+        display: ["Sora", "Plus Jakarta Sans", "Inter", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -67,10 +68,19 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        agro: {
-          green: "hsl(var(--agro-green))",
-          "green-light": "hsl(var(--agro-green-light))",
-          "green-dark": "hsl(var(--agro-green-dark))",
+        digital: {
+          blue: "hsl(var(--digital-blue))",
+          cyan: "hsl(var(--digital-cyan))",
+          navy: "hsl(var(--digital-navy))",
+        },
+        brand: {
+          navy: "#15144A",
+          blue: "#1769E0",
+          cyan: "#12BDF4",
+          purple: "#7A21D8",
+          violet: "#421B88",
+          graphite: "#0B1020",
+          soft: "#F8FAFF",
         },
         earth: {
           DEFAULT: "hsl(var(--earth))",

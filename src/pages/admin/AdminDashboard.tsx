@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Users,
@@ -163,7 +165,7 @@ export default function AdminDashboard() {
           });
         setEngagementData(sortedDays);
 
-        // Cursos mais populares: contar acessos por video_id (últimos 7 dias)
+        // Treinamentos mais populares: contar acessos por video_id (últimos 7 dias)
         const videoCounts: Record<string, number> = {};
         (accessLast7Res.data || []).forEach((r: { video_id: string | null }) => {
           if (r.video_id) {
@@ -181,7 +183,7 @@ export default function AdminDashboard() {
         }));
         setPopularCourses(popular.length ? popular : []);
 
-        // Top alunos: concluídos por user_id
+        // Top colaboradores: concluídos por user_id
         const completedByUser: Record<string, number> = {};
         (accessCompletedRes.data || []).forEach((r: { user_id: string }) => {
           completedByUser[r.user_id] = (completedByUser[r.user_id] || 0) + 1;
@@ -222,7 +224,7 @@ export default function AdminDashboard() {
 
   const statCards = [
     {
-      title: "Total Alunos Ativos",
+      title: "Colaboradores Ativos",
       value: stats.activeUsers,
       icon: Users,
       format: (v: number) => v.toLocaleString("pt-BR"),
@@ -254,8 +256,17 @@ export default function AdminDashboard() {
           Dashboard
         </h2>
         <p className="text-sm text-muted-foreground">
-          Visão geral da plataforma Escola Moringa
+          Visão geral da plataforma V.A Academy
         </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
+          <Link to="/admin/cursos">Gerenciar cursos</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/admin/cursos/novo">Novo curso</Link>
+        </Button>
       </div>
 
       {/* Top Stats — só valores reais, sem badge de variação mockado */}
@@ -269,8 +280,8 @@ export default function AdminDashboard() {
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {card.title}
               </CardTitle>
-              <div className="rounded-lg bg-emerald-50 p-2">
-                <card.icon className="h-4 w-4 text-emerald-600" aria-hidden />
+              <div className="rounded-lg bg-brand-blue/10 p-2">
+                <card.icon className="h-4 w-4 text-brand-blue" aria-hidden />
               </div>
             </CardHeader>
             <CardContent>
@@ -305,12 +316,12 @@ export default function AdminDashboard() {
                       >
                         <defs>
                           <linearGradient id="gradVideos" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                            <stop offset="5%" stopColor="#1769E0" stopOpacity={0.3} />
+                            <stop offset="95%" stopColor="#1769E0" stopOpacity={0} />
                           </linearGradient>
                           <linearGradient id="gradEbooks" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#6ee7b7" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#6ee7b7" stopOpacity={0} />
+                            <stop offset="5%" stopColor="#12BDF4" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#12BDF4" stopOpacity={0} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -336,15 +347,15 @@ export default function AdminDashboard() {
                           type="monotone"
                           dataKey="videos"
                           name="Vídeos assistidos"
-                          stroke="#10b981"
+                          stroke="#1769E0"
                           strokeWidth={2}
                           fill="url(#gradVideos)"
                         />
                         <Area
                           type="monotone"
                           dataKey="ebooks"
-                          name="Livros lidos"
-                          stroke="#6ee7b7"
+                          name="Materiais lidos"
+                          stroke="#12BDF4"
                           strokeWidth={2}
                           fill="url(#gradEbooks)"
                         />
@@ -353,11 +364,11 @@ export default function AdminDashboard() {
                   </div>
                   <div className="mt-3 flex items-center gap-6 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden />
+                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-brand-blue" aria-hidden />
                       Vídeos assistidos
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-300" aria-hidden />
+                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-brand-cyan" aria-hidden />
                       Ebooks lidos
                     </span>
                   </div>
@@ -369,7 +380,7 @@ export default function AdminDashboard() {
           <Card className="rounded-xl border-none bg-white shadow-sm">
             <CardHeader>
               <CardTitle className="font-heading text-base font-semibold">
-                Cursos Mais Populares
+                Treinamentos Mais Populares
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -418,7 +429,7 @@ export default function AdminDashboard() {
                       <Bar
                         dataKey="alunos"
                         name="Acessos"
-                        fill="#10b981"
+                        fill="#1769E0"
                         radius={[0, 6, 6, 0]}
                         barSize={20}
                       />
@@ -433,9 +444,9 @@ export default function AdminDashboard() {
         <div className="space-y-4">
           <Card className="rounded-xl border-none bg-white shadow-sm">
             <CardHeader className="flex flex-row items-center gap-2">
-              <Award className="h-4 w-4 text-amber-500" aria-hidden />
+              <Award className="h-4 w-4 text-brand-purple" aria-hidden />
               <CardTitle className="font-heading text-base font-semibold">
-                Top Alunos (concluídos)
+                Top Colaboradores (concluídos)
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -451,11 +462,11 @@ export default function AdminDashboard() {
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
                         idx === 0
-                          ? "bg-amber-100 text-amber-700"
+                          ? "bg-brand-purple/10 text-brand-purple"
                           : idx === 1
                             ? "bg-slate-200 text-slate-600"
                             : idx === 2
-                              ? "bg-orange-100 text-orange-700"
+                              ? "bg-brand-cyan/10 text-brand-blue"
                               : "bg-gray-100 text-gray-500"
                       }`}
                     >
@@ -463,7 +474,7 @@ export default function AdminDashboard() {
                     </span>
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={student.avatar} />
-                      <AvatarFallback className="bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                      <AvatarFallback className="bg-brand-blue/10 text-brand-blue text-xs font-semibold">
                         {student.name
                           .split(" ")
                           .map((n) => n[0])
@@ -476,7 +487,7 @@ export default function AdminDashboard() {
                         {student.name}
                       </p>
                     </div>
-                    <span className="text-sm font-semibold text-emerald-600 tabular-nums">
+                    <span className="text-sm font-semibold text-brand-blue tabular-nums">
                       {student.completed} concluídos
                     </span>
                   </div>
