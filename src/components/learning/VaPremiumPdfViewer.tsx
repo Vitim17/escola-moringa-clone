@@ -10,6 +10,7 @@ import {
   Minimize,
   Minus,
   Plus,
+  Shield,
   StretchHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,18 +24,48 @@ export interface VaPremiumPdfViewerProps {
   onReachedLastPage: () => void;
 }
 
+function useNarrowToolbar() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const apply = () => setNarrow(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return narrow;
+}
+
 export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }: VaPremiumPdfViewerProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const pinchStartRef = useRef<{ d0: number; s0: number } | null>(null);
+  /** Cancela render anterior — evita “Cannot use the same canvas during multiple render()”. */
+  const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+  const resizeRafRef = useRef<number>(0);
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.15);
+  const scaleRef = useRef(1.15);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [fs, setFs] = useState(false);
   const [lastGate, setLastGate] = useState(false);
+  const narrowToolbar = useNarrowToolbar();
+
+  useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
+
+  useEffect(() => {
+    return () => {
+      renderTaskRef.current?.cancel();
+      renderTaskRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const onF = () => setFs(Boolean(document.fullscreenElement));
@@ -77,6 +108,7 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     const doc = pdf;
     const canvas = canvasRef.current;
     if (!doc || !canvas || pageNumber < 1) return;
+    renderTaskRef.current?.cancel();
     const page = await doc.getPage(pageNumber);
     const viewport = page.getViewport({ scale });
     const ctx = canvas.getContext("2d");
@@ -88,12 +120,63 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     canvas.style.height = `${viewport.height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const renderTask = page.render({ canvasContext: ctx, viewport });
-    await renderTask.promise;
+    renderTaskRef.current = renderTask;
+    try {
+      await renderTask.promise;
+    } catch {
+      /* RenderingCancelledException ao trocar página/zoom rápido */
+    } finally {
+      if (renderTaskRef.current === renderTask) renderTaskRef.current = null;
+    }
   }, [pdf, pageNumber, scale]);
 
   useEffect(() => {
     void renderPage();
   }, [renderPage]);
+
+  const fitWidth = useCallback(async () => {
+    const doc = pdf;
+    const measure = measureRef.current;
+    if (!doc || !measure) return;
+    const page = await doc.getPage(pageNumber);
+    const base = page.getViewport({ scale: 1 });
+    const w = measure.clientWidth;
+    const safe = Math.max(120, w);
+    setScale(Math.max(0.72, Math.min(3.2, safe / base.width)));
+  }, [pdf, pageNumber]);
+
+  useEffect(() => {
+    if (!pdf || !numPages) return;
+    const t = window.setTimeout(() => void fitWidth(), 50);
+    return () => clearTimeout(t);
+  }, [pdf, numPages, lessonKey, pageNumber, fitWidth]);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || !pdf) return;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(resizeRafRef.current);
+      resizeRafRef.current = window.requestAnimationFrame(() => void fitWidth());
+    });
+    ro.observe(wrap);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(resizeRafRef.current);
+    };
+  }, [pdf, fitWidth]);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -0.08 : 0.08;
+      setScale((s) => Math.max(0.65, Math.min(3.2, s + delta)));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [pdf]);
 
   const go = (n: number) => {
     if (!numPages) return;
@@ -105,21 +188,26 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     }
   };
 
-  const fitWidth = async () => {
-    const doc = pdf;
-    const wrap = wrapRef.current;
-    if (!doc || !wrap) return;
-    const page = await doc.getPage(pageNumber);
-    const base = page.getViewport({ scale: 1 });
-    const w = wrap.clientWidth - 48;
-    setScale(Math.max(0.65, Math.min(2.5, w / base.width)));
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      pinchStartRef.current = { d0, s0: scaleRef.current };
+    }
   };
 
-  useEffect(() => {
-    if (!pdf || !numPages) return;
-    const t = window.setTimeout(() => void fitWidth(), 120);
-    return () => clearTimeout(t);
-  }, [pdf, numPages, lessonKey]);
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length !== 2 || !pinchStartRef.current) return;
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const { d0, s0 } = pinchStartRef.current;
+    const next = s0 * (d / d0);
+    setScale(Math.max(0.65, Math.min(3.2, next)));
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) pinchStartRef.current = null;
+  };
 
   const toggleFs = async () => {
     const el = shellRef.current;
@@ -132,25 +220,30 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     <div
       ref={shellRef}
       className={cn(
-        "flex min-h-[min(420px,70dvh)] flex-col overflow-hidden rounded-2xl border border-brand-blue/30 bg-gradient-to-b from-slate-950 to-[#0a0f1a] shadow-2xl ring-1 ring-white/10 sm:min-h-[480px]",
+        "flex min-h-[min(52dvh,640px)] flex-col overflow-hidden rounded-2xl border border-brand-blue/30 bg-gradient-to-b from-slate-950 to-[#0a0f1a] shadow-2xl ring-1 ring-white/10 sm:min-h-[480px]",
         fs && "rounded-none border-0"
       )}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+      <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-cyan/80">Material PDF</p>
-          <p className="truncate font-heading text-sm font-semibold text-white">{title}</p>
+          <p className="truncate font-heading text-sm font-semibold text-white sm:text-base">{title}</p>
         </div>
-        <span className="shrink-0 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">
+        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 sm:inline-flex">
+          <Shield className="h-3.5 w-3.5 text-brand-cyan/80" aria-hidden />
           Leitura protegida
         </span>
       </div>
 
       <div
         ref={wrapRef}
-        className="relative min-h-[38vh] flex-1 overflow-auto bg-[#0d121c] md:min-h-[48vh]"
+        className="relative min-h-[48dvh] flex-1 overflow-auto overscroll-y-contain bg-[#0d121c] [-webkit-overflow-scrolling:touch] md:min-h-[48vh]"
         onContextMenu={(e) => e.preventDefault()}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
       >
         {loading ? (
           <div className="flex min-h-[280px] items-center justify-center gap-2 text-slate-400">
@@ -160,85 +253,164 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
         ) : error ? (
           <div className="flex min-h-[280px] items-center justify-center p-6 text-center text-sm text-red-300">{error}</div>
         ) : (
-          <div className="flex justify-center p-4">
+          <div ref={measureRef} className="mx-auto flex w-full max-w-[min(100%,920px)] justify-center px-2 py-3 sm:px-4 sm:py-4">
             <canvas ref={canvasRef} className="max-w-full shadow-2xl shadow-black/50" />
           </div>
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-white/10 bg-gradient-to-t from-black via-black/95 to-black/80 px-2 py-3 pb-safe backdrop-blur sm:px-3 md:px-4">
-        <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-11 w-11 text-white hover:bg-white/10"
-              disabled={pageNumber <= 1 || loading}
-              onClick={() => go(pageNumber - 1)}
-              aria-label="Página anterior"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <span className="min-w-[96px] text-center font-mono text-xs tabular-nums text-slate-200 sm:text-sm">
-              {numPages ? `${pageNumber} / ${numPages}` : "—"}
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-10 w-10 text-white hover:bg-white/10"
-              disabled={!numPages || pageNumber >= numPages || loading}
-              onClick={() => go(pageNumber + 1)}
-              aria-label="Próxima página"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
+      <div
+        className={cn(
+          "flex-shrink-0 border-t border-white/10 bg-gradient-to-t from-black via-black/95 to-black/80 backdrop-blur",
+          narrowToolbar ? "sticky bottom-0 z-20 pb-safe pt-2" : "px-2 py-3 pb-safe sm:px-3 md:px-4"
+        )}
+      >
+        {narrowToolbar ? (
+          <div className="flex flex-col gap-2 px-2 pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 shrink-0 text-white hover:bg-white/10"
+                disabled={pageNumber <= 1 || loading}
+                onClick={() => go(pageNumber - 1)}
+                aria-label="Página anterior"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <span className="min-w-0 flex-1 text-center font-mono text-xs tabular-nums text-slate-200">
+                {numPages ? `${pageNumber} / ${numPages}` : "—"}
+              </span>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 shrink-0 text-white hover:bg-white/10"
+                disabled={!numPages || pageNumber >= numPages || loading}
+                onClick={() => go(pageNumber + 1)}
+                aria-label="Próxima página"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10"
+                onClick={() => setScale((s) => Math.max(0.65, s - 0.12))}
+                aria-label="Diminuir zoom"
+              >
+                <Minus className="h-5 w-5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10"
+                onClick={() => setScale((s) => Math.min(3.2, s + 0.12))}
+                aria-label="Aumentar zoom"
+              >
+                <Plus className="h-5 w-5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10"
+                onClick={() => void fitWidth()}
+                aria-label="Ajustar à largura"
+              >
+                <StretchHorizontal className="h-5 w-5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10"
+                onClick={() => void toggleFs()}
+                aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
+              >
+                {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+              </Button>
+            </div>
           </div>
+        ) : (
+          <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10"
+                disabled={pageNumber <= 1 || loading}
+                onClick={() => go(pageNumber - 1)}
+                aria-label="Página anterior"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <span className="min-w-[96px] text-center font-mono text-xs tabular-nums text-slate-200 sm:text-sm">
+                {numPages ? `${pageNumber} / ${numPages}` : "—"}
+              </span>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-10 w-10 text-white hover:bg-white/10"
+                disabled={!numPages || pageNumber >= numPages || loading}
+                onClick={() => go(pageNumber + 1)}
+                aria-label="Próxima página"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
-              onClick={() => setScale((s) => Math.max(0.65, s - 0.1))}
-              aria-label="Diminuir zoom"
-            >
-              <Minus className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
-              onClick={() => setScale((s) => Math.min(2.5, s + 0.1))}
-              aria-label="Aumentar zoom"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="gap-2 text-white hover:bg-white/10 max-sm:h-11 max-sm:w-full max-sm:justify-center"
-              onClick={() => void fitWidth()}
-            >
-              <StretchHorizontal className="h-4 w-4" />
-              Ajustar largura
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
-              onClick={() => void toggleFs()}
-              aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
-            >
-              {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                onClick={() => setScale((s) => Math.max(0.65, s - 0.1))}
+                aria-label="Diminuir zoom"
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                onClick={() => setScale((s) => Math.min(3.2, s + 0.1))}
+                aria-label="Aumentar zoom"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="gap-2 text-white hover:bg-white/10 max-sm:h-11 max-sm:w-full max-sm:justify-center"
+                onClick={() => void fitWidth()}
+              >
+                <StretchHorizontal className="h-4 w-4" />
+                Ajustar largura
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                onClick={() => void toggleFs()}
+                aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
+              >
+                {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <p

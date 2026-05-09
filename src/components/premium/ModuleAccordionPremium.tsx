@@ -31,7 +31,7 @@ export function ModuleAccordionPremium({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50/90"
+          className="flex w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-slate-50/90 sm:p-4"
           aria-expanded={open}
         >
           <div className="min-w-0 flex-1">
@@ -40,7 +40,9 @@ export function ModuleAccordionPremium({
             </p>
             <h4 className="mt-0.5 truncate font-heading text-base font-semibold tracking-tight text-foreground">{title}</h4>
             {description ? (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{description}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground max-sm:line-clamp-1">
+                {description}
+              </p>
             ) : null}
             <p className="mt-2 text-xs font-medium text-muted-foreground">
               {lessonCount} {lessonCount === 1 ? "aula" : "aulas"}
@@ -50,7 +52,7 @@ export function ModuleAccordionPremium({
             <ChevronDown className="h-5 w-5 shrink-0 text-brand-blue/70" aria-hidden />
           </motion.div>
         </button>
-        <div className="px-4 pb-4">
+        <div className="px-3 pb-3 sm:px-4 sm:pb-4">
           <ProgressBarPremium value={progressPercent} />
         </div>
         <AnimatePresence initial={false}>
@@ -62,7 +64,7 @@ export function ModuleAccordionPremium({
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="border-t border-border/50 bg-gradient-to-b from-slate-50/90 to-white/60"
             >
-              <div className="space-y-2.5 p-4">{children}</div>
+              <div className="space-y-2 p-3 sm:space-y-2.5 sm:p-4">{children}</div>
             </motion.div>
           ) : null}
         </AnimatePresence>

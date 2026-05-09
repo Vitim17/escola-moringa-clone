@@ -122,11 +122,21 @@ export default function StudentCourseDetail() {
             }))
           );
         }
-        const { data: progressData } = await supabase
-          .from("lesson_progress")
-          .select("lesson_id, completed, progress_percent, last_position_seconds")
-          .eq("user_id", user.id)
-          .in("lesson_id", lRows.map((l) => l.id));
+        let progressRows: ProgressRow[] = [];
+        if (lRows.length > 0) {
+          const lessonIds = lRows.map((l) => l.id).filter(Boolean);
+          let progressQuery = supabase
+            .from("lesson_progress")
+            .select("lesson_id, completed, progress_percent, last_position_seconds")
+            .eq("user_id", user.id);
+          progressQuery =
+            lessonIds.length === 1 ? progressQuery.eq("lesson_id", lessonIds[0]) : progressQuery.in("lesson_id", lessonIds);
+          const { data: progressData, error: progressError } = await progressQuery;
+          if (progressError) {
+            console.warn("[lesson_progress]", progressError.message);
+          }
+          progressRows = (progressData as ProgressRow[] | null) ?? [];
+        }
 
         const rawCourse = (courseData as CourseRow | null) ?? null;
         const hydratedCourse = rawCourse
@@ -142,7 +152,7 @@ export default function StudentCourseDetail() {
         setCourse(hydratedCourse);
         setModules(modRows);
         setLessons(lRows);
-        setProgress((progressData as ProgressRow[] | null) ?? []);
+        setProgress(progressRows);
       } finally {
         setLoading(false);
       }
@@ -301,16 +311,31 @@ export default function StudentCourseDetail() {
     <CourseDetailPremium>
       <CourseBreadcrumb courseTitle={course.title} />
 
-      <CourseLearningHero
-        title={course.title}
-        description={course.description}
-        thumbnailUrl={course.thumbnail_url}
-        thumbnailAlt={course.title}
-        progressPercent={overallPercent}
-        lessonCount={lessons.length}
-        onContinue={continueWatching}
-        continueDisabled={lessons.length === 0}
-      />
+      <div className="lg:hidden">
+        <CourseLearningHero
+          variant="compact"
+          title={course.title}
+          description={course.description}
+          thumbnailUrl={course.thumbnail_url}
+          thumbnailAlt={course.title}
+          progressPercent={overallPercent}
+          lessonCount={lessons.length}
+          onContinue={continueWatching}
+          continueDisabled={lessons.length === 0}
+        />
+      </div>
+      <div className="hidden lg:block">
+        <CourseLearningHero
+          title={course.title}
+          description={course.description}
+          thumbnailUrl={course.thumbnail_url}
+          thumbnailAlt={course.title}
+          progressPercent={overallPercent}
+          lessonCount={lessons.length}
+          onContinue={continueWatching}
+          continueDisabled={lessons.length === 0}
+        />
+      </div>
 
       <motion.section
         initial={{ opacity: 0, y: 14 }}

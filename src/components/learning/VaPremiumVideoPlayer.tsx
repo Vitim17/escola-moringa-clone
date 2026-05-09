@@ -13,12 +13,25 @@ import {
 import { cn } from "@/lib/utils";
 
 const SEEK_TOLERANCE = 0.75;
+const CHROME_HIDE_MS = 4000;
 
 function formatTime(sec: number) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function useNarrowMobile() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const apply = () => setNarrow(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return narrow;
 }
 
 export interface VaPremiumVideoPlayerProps {
@@ -42,15 +55,58 @@ export function VaPremiumVideoPlayer({
 }: VaPremiumVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const maxWatchedRef = useRef(0);
+  const narrowMobile = useNarrowMobile();
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [fs, setFs] = useState(false);
+  /** Mobile: ocultar chrome ao reproduzir; desktop: sempre visível */
+  const [chromeVisible, setChromeVisible] = useState(true);
 
   const maxWatched = maxWatchedRef.current;
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHideChrome = useCallback(() => {
+    clearHideTimer();
+    if (!narrowMobile || !playing) return;
+    hideTimerRef.current = setTimeout(() => setChromeVisible(false), CHROME_HIDE_MS);
+  }, [narrowMobile, playing, clearHideTimer]);
+
+  const showChrome = useCallback(() => {
+    setChromeVisible(true);
+    scheduleHideChrome();
+  }, [scheduleHideChrome]);
+
+  useEffect(() => {
+    if (!narrowMobile) {
+      setChromeVisible(true);
+      clearHideTimer();
+    }
+  }, [narrowMobile, clearHideTimer]);
+
+  useEffect(() => {
+    if (narrowMobile && playing) {
+      scheduleHideChrome();
+    } else {
+      clearHideTimer();
+      if (!narrowMobile) setChromeVisible(true);
+    }
+    return clearHideTimer;
+  }, [narrowMobile, playing, scheduleHideChrome, clearHideTimer]);
+
+  useEffect(() => {
+    return () => clearHideTimer();
+  }, [clearHideTimer]);
 
   const clampSeek = useCallback(
     (t: number) => {
@@ -70,10 +126,9 @@ export function VaPremiumVideoPlayer({
     }
   }, []);
 
-  /** Reseta o teto de seek apenas ao trocar de aula — evita regressão quando o pai atualiza o progresso salvo. */
   useEffect(() => {
     maxWatchedRef.current = Math.max(0, initialMaxWatchedSeconds);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- snapshot só na montagem desta aula
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- snapshot por aula
   }, [lessonKey]);
 
   useEffect(() => {
@@ -108,9 +163,17 @@ export function VaPremiumVideoPlayer({
     if (playing) {
       v.pause();
       setPlaying(false);
+      setChromeVisible(true);
+      clearHideTimer();
       onPause(v.currentTime, maxWatchedRef.current);
     } else {
-      void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      void v
+        .play()
+        .then(() => {
+          setPlaying(true);
+          if (narrowMobile) scheduleHideChrome();
+        })
+        .catch(() => setPlaying(false));
     }
   };
 
@@ -120,6 +183,7 @@ export function VaPremiumVideoPlayer({
     const next = clampSeek(t);
     v.currentTime = next;
     setCurrentTime(next);
+    showChrome();
   };
 
   const skipBack = () => seekTo(Math.max(0, currentTime - 10));
@@ -130,6 +194,7 @@ export function VaPremiumVideoPlayer({
     if (!v) return;
     v.muted = !muted;
     setMuted(!muted);
+    showChrome();
   };
 
   const onVolumeInput = (vol: number) => {
@@ -141,22 +206,51 @@ export function VaPremiumVideoPlayer({
       v.muted = false;
       setMuted(false);
     }
+    showChrome();
   };
 
   const toggleFs = async () => {
-    const el = shellRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) await el.requestFullscreen().catch(() => {});
-    else await document.exitFullscreen().catch(() => {});
+    const shell = shellRef.current;
+    const v = videoRef.current;
+    if (!shell || !v) return;
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        return;
+      }
+      if (shell.requestFullscreen) {
+        await shell.requestFullscreen();
+        return;
+      }
+    } catch {
+      /* continuar para fallback */
+    }
+
+    const webkit = v as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+    if (typeof webkit.webkitEnterFullscreen === "function") {
+      webkit.webkitEnterFullscreen();
+    }
+  };
+
+  const onVideoSurfaceTap = () => {
+    if (!narrowMobile) return;
+    if (chromeVisible) {
+      setChromeVisible(false);
+      clearHideTimer();
+    } else {
+      showChrome();
+    }
   };
 
   const dur = duration || 1;
+  const showChromeUi = !narrowMobile || chromeVisible || !playing;
 
   return (
     <div
       ref={shellRef}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-brand-blue/35 bg-gradient-to-b from-slate-950 to-[#070b14] shadow-2xl ring-1 ring-white/10",
+        "va-player-shell relative overflow-hidden rounded-none border border-brand-blue/35 bg-gradient-to-b from-slate-950 to-[#070b14] shadow-2xl ring-1 ring-white/10 sm:rounded-2xl",
         fs && "rounded-none border-0 ring-0"
       )}
       onContextMenu={(e) => e.preventDefault()}
@@ -178,90 +272,125 @@ export function VaPremiumVideoPlayer({
           onSeeked={enforceSeekLimits}
           onPause={() => {
             setPlaying(false);
+            setChromeVisible(true);
+            clearHideTimer();
             const v = videoRef.current;
             if (v) onPause(v.currentTime, maxWatchedRef.current);
           }}
-          onPlay={() => setPlaying(true)}
+          onPlay={() => {
+            setPlaying(true);
+            if (narrowMobile) scheduleHideChrome();
+          }}
           onEnded={() => {
             const v = videoRef.current;
             setPlaying(false);
+            setChromeVisible(true);
             const t = v?.currentTime ?? 0;
             onEnded(t, maxWatchedRef.current);
           }}
           onContextMenu={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (narrowMobile) onVideoSurfaceTap();
+          }}
         />
 
-        {/* Faixa “já assistido” vs total */}
-        <div className="pointer-events-none absolute bottom-[92px] left-3 right-3 sm:bottom-[84px] sm:left-4 sm:right-4 md:bottom-[88px]">
-          <div className="h-1 w-full overflow-hidden rounded-full bg-white/12">
-            <div
-              className="h-full rounded-full bg-white/25 transition-[width] duration-150"
-              style={{ width: `${Math.min(100, (maxWatched / dur) * 100)}%` }}
-            />
-          </div>
-        </div>
+        {narrowMobile && !showChromeUi && (
+          <button
+            type="button"
+            aria-label="Mostrar controles do vídeo"
+            className="absolute inset-0 z-[5] cursor-default bg-transparent"
+            onClick={() => showChrome()}
+          />
+        )}
 
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent px-2 pb-safe pt-14 sm:px-3 sm:pb-3 sm:pt-12 md:px-4 md:pb-4">
-          <label className="mb-2 block sm:mb-3">
-            <span className="sr-only">Posição na linha do tempo</span>
-            <input
-              type="range"
-              min={0}
-              max={dur}
-              step={0.25}
-              value={Math.min(currentTime, dur)}
-              onChange={(e) => seekTo(Number(e.target.value))}
-              className="va-timeline-range h-4 w-full cursor-pointer touch-manipulation sm:h-3"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-11 w-11 shrink-0 text-white hover:bg-white/15 hover:text-white"
-                onClick={togglePlay}
-                aria-label={playing ? "Pausar" : "Reproduzir"}
-              >
-                {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10 sm:h-9 sm:w-9"
-                onClick={skipBack}
-                aria-label="Voltar 10 segundos"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10 sm:h-9 sm:w-9"
-                onClick={skipFwd}
-                aria-label="Avançar até o máximo já assistido"
-              >
-                <RotateCw className="h-4 w-4" />
-              </Button>
-              <span className="min-w-[92px] font-mono text-xs tabular-nums text-slate-200">
-                {formatTime(currentTime)}
-                <span className="text-slate-500"> / </span>
-                {formatTime(duration)}
-              </span>
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-0 z-10 transition-opacity duration-300",
+            showChromeUi ? "opacity-100" : "opacity-0"
+          )}
+        >
+          <div className="pointer-events-none absolute bottom-[76px] left-3 right-3 sm:bottom-[88px] sm:left-4 sm:right-4 lg:bottom-[92px]">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/12">
+              <div
+                className="h-full rounded-full bg-white/25 transition-[width] duration-150"
+                style={{ width: `${Math.min(100, (maxWatched / dur) * 100)}%` }}
+              />
             </div>
+          </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2">
+          <div className="pointer-events-auto bg-gradient-to-t from-black via-black/90 to-transparent px-2 pb-safe pt-10 sm:px-3 sm:pb-3 sm:pt-12 md:px-4 md:pt-14">
+            <label className="mb-2 block sm:mb-3" onPointerDown={() => narrowMobile && showChrome()}>
+              <span className="sr-only">Posição na linha do tempo</span>
+              <input
+                type="range"
+                min={0}
+                max={dur}
+                step={0.25}
+                value={Math.min(currentTime, dur)}
+                onChange={(e) => seekTo(Number(e.target.value))}
+                className="va-timeline-range h-4 w-full cursor-pointer touch-manipulation sm:h-3"
+              />
+            </label>
+
+            <div className="flex flex-nowrap items-center justify-between gap-1 sm:flex-wrap sm:gap-2 md:gap-3">
+              <div className="flex min-w-0 flex-nowrap items-center gap-0.5 sm:gap-1.5">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-11 w-11 shrink-0 text-white hover:bg-white/15"
+                  onClick={() => {
+                    togglePlay();
+                    showChrome();
+                  }}
+                  aria-label={playing ? "Pausar" : "Reproduzir"}
+                >
+                  {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
+                </Button>
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
                   className="h-11 w-11 shrink-0 text-white hover:bg-white/10 sm:h-9 sm:w-9"
-                  onClick={toggleMute}
+                  onClick={() => {
+                    skipBack();
+                    showChrome();
+                  }}
+                  aria-label="Voltar 10 segundos"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-11 w-11 shrink-0 text-white hover:bg-white/10 sm:h-9 sm:w-9"
+                  onClick={() => {
+                    skipFwd();
+                    showChrome();
+                  }}
+                  aria-label="Avançar até o máximo já assistido"
+                >
+                  <RotateCw className="h-4 w-4" />
+                </Button>
+                <span className="min-w-0 max-w-[5.5rem] truncate font-mono text-[10px] tabular-nums text-slate-200 sm:max-w-none sm:min-w-[88px] sm:text-xs">
+                  {formatTime(currentTime)}
+                  <span className="text-slate-500"> / </span>
+                  {formatTime(duration)}
+                </span>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-11 w-11 shrink-0 text-white hover:bg-white/10 sm:h-9 sm:w-9"
+                  onClick={() => {
+                    toggleMute();
+                    showChrome();
+                  }}
                   aria-label={muted ? "Ativar som" : "Silenciar"}
                 >
                   {muted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -273,20 +402,20 @@ export function VaPremiumVideoPlayer({
                   step={0.05}
                   value={muted ? 0 : volume}
                   onChange={(e) => onVolumeInput(Number(e.target.value))}
-                  className="h-2 w-16 cursor-pointer touch-manipulation accent-brand-cyan sm:w-24"
+                  className="hidden h-2 w-16 cursor-pointer touch-manipulation accent-brand-cyan sm:block sm:w-20 md:w-24"
                   aria-label="Volume"
                 />
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-11 w-11 shrink-0 text-white hover:bg-white/15 sm:h-10 sm:w-10"
+                  onClick={() => void toggleFs()}
+                  aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
+                >
+                  {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                </Button>
               </div>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/15 sm:h-10 sm:w-10"
-                onClick={() => void toggleFs()}
-                aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
-              >
-                {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-              </Button>
             </div>
           </div>
         </div>

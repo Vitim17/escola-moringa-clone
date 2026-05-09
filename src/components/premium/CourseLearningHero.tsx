@@ -13,6 +13,8 @@ interface CourseLearningHeroProps {
   lessonCount: number;
   onContinue: () => void;
   continueDisabled?: boolean;
+  /** Faixa densa para mobile — prioriza o player abaixo, sem competir visualmente. */
+  variant?: "default" | "compact";
 }
 
 /** Hero compacto: conteúdo à esquerda, capa 16:9 à direita (empilha no mobile). */
@@ -25,9 +27,48 @@ export function CourseLearningHero({
   lessonCount,
   onContinue,
   continueDisabled,
+  variant = "default",
 }: CourseLearningHeroProps) {
   const progressLabel =
     progressPercent >= 100 ? "Concluído" : progressPercent > 0 ? "Em andamento" : "Não iniciado";
+
+  if (variant === "compact") {
+    return (
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="overflow-hidden rounded-2xl border border-border/70 bg-white/95 shadow-card ring-1 ring-brand-blue/[0.06] lg:hidden"
+      >
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-blue/90">Treinamento</span>
+              <Badge variant="outline" className="border-brand-blue/20 font-normal">
+                {progressLabel}
+              </Badge>
+              <Badge variant="secondary" className="font-medium">
+                {lessonCount} {lessonCount === 1 ? "aula" : "aulas"}
+              </Badge>
+            </div>
+            <h2 className="font-heading text-lg font-bold leading-tight tracking-tight text-foreground">{title}</h2>
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {description?.trim() || "Descrição será exibida aqui quando disponível."}
+            </p>
+            <div className="space-y-1 pt-0.5">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Progresso geral
+              </span>
+              <ProgressBarPremium value={progressPercent} />
+            </div>
+          </div>
+          <div className="flex w-full shrink-0 sm:w-auto sm:min-w-[200px]">
+            <CourseCTAButton onClick={onContinue} disabled={continueDisabled} />
+          </div>
+        </div>
+      </motion.section>
+    );
+  }
 
   return (
     <motion.section

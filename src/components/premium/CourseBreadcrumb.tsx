@@ -10,19 +10,21 @@ export function CourseBreadcrumb({ courseTitle }: CourseBreadcrumbProps) {
   return (
     <nav
       aria-label="Navegação do curso"
-      className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand-blue/15 bg-white/90 px-4 py-3 shadow-sm shadow-slate-900/[0.04] backdrop-blur-md"
+      className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-blue/15 bg-white/90 px-3 py-2.5 shadow-sm shadow-slate-900/[0.04] backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3"
     >
       <Link
         to="/escola/cursos"
-        className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-brand-blue/8 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30"
+        className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-brand-blue/8 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 sm:px-3"
       >
         <ArrowLeft className="h-4 w-4 shrink-0 text-brand-blue" aria-hidden />
         Voltar
       </Link>
 
-      <span className="hidden h-5 w-px shrink-0 bg-border/80 sm:block" aria-hidden />
+      <span className="hidden h-5 w-px shrink-0 bg-border/80 md:block" aria-hidden />
 
-      <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm">
+      <p className="min-w-0 flex-1 truncate font-semibold tracking-tight text-foreground md:hidden">{courseTitle}</p>
+
+      <ol className="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm md:flex">
         <li>
           <Link
             to="/escola/cursos"

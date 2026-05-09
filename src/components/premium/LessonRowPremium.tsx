@@ -42,34 +42,38 @@ export function LessonRowPremium({
           : "border-border/70 bg-white/90 hover:border-brand-blue/30 hover:bg-white hover:shadow-md"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div
-          className={`rounded-xl p-2.5 transition-colors ${
-            selected ? "bg-brand-blue/20 text-brand-blue" : "bg-brand-blue/10 text-brand-blue group-hover:bg-brand-blue/15"
-          }`}
-        >
-          {type === "video" ? <CirclePlay className="h-4 w-4" aria-hidden /> : <FileText className="h-4 w-4" aria-hidden />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-blue/80">{typeLabel}</span>
-            {lessonProgressPercent !== undefined && lessonProgressPercent > 0 && status !== "completed" ? (
-              <span className="text-[10px] font-medium tabular-nums text-muted-foreground">{lessonProgressPercent}%</span>
-            ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div
+            className={`rounded-xl p-2.5 transition-colors ${
+              selected ? "bg-brand-blue/20 text-brand-blue" : "bg-brand-blue/10 text-brand-blue group-hover:bg-brand-blue/15"
+            }`}
+          >
+            {type === "video" ? <CirclePlay className="h-4 w-4" aria-hidden /> : <FileText className="h-4 w-4" aria-hidden />}
           </div>
-          <p className="truncate font-semibold text-foreground">{title}</p>
-          <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-brand-blue/80">{typeLabel}</span>
+              {lessonProgressPercent !== undefined && lessonProgressPercent > 0 && status !== "completed" ? (
+                <span className="text-[10px] font-medium tabular-nums text-muted-foreground">{lessonProgressPercent}%</span>
+              ) : null}
+            </div>
+            <p className="font-semibold leading-snug text-foreground sm:truncate">{title}</p>
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+            <LessonStatusBadge status={status} />
+            {rightSlot}
+          </div>
         </div>
-        <LessonStatusBadge status={status} />
-        {rightSlot}
         <Button
           type="button"
           variant={selected ? "default" : "secondary"}
           size="sm"
           className={
             selected
-              ? "shrink-0 bg-gradient-to-r from-brand-blue to-purple-600 font-semibold shadow-md"
-              : "shrink-0 font-semibold shadow-sm"
+              ? "min-h-[44px] w-full shrink-0 bg-gradient-to-r from-brand-blue to-purple-600 font-semibold shadow-md sm:w-auto"
+              : "min-h-[44px] w-full shrink-0 font-semibold shadow-sm sm:w-auto"
           }
           onClick={onOpen}
         >

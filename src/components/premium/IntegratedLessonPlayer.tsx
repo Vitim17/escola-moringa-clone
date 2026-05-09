@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Loader2, PlayCircle } from "lucide-react";
@@ -29,6 +30,18 @@ export interface IntegratedLessonPlayerProps {
   onVideoPauseSave: (currentTime: number, maxWatchedTime: number) => void;
   onVideoEnded: (currentTime: number, maxWatchedTime: number) => void;
   onPdfReachedLastPage: () => void;
+}
+
+function useLessonConsumptionLayout() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const apply = () => setNarrow(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return narrow;
 }
 
 function EmptyPlayerPanel({ onStart, disabled }: { onStart: () => void; disabled?: boolean }) {
@@ -73,6 +86,7 @@ export function IntegratedLessonPlayer({
   onVideoEnded,
   onPdfReachedLastPage,
 }: IntegratedLessonPlayerProps) {
+  const consumptionMobile = useLessonConsumptionLayout();
   const completeBlocked = !isCompleted && !completionEligible;
   const completeDisabled = saving || completeBlocked;
 
@@ -100,11 +114,19 @@ export function IntegratedLessonPlayer({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="overflow-hidden rounded-3xl border border-brand-blue/30 bg-gradient-to-br from-slate-950 via-slate-900 to-[#0c1222] shadow-2xl shadow-slate-950/50 ring-1 ring-brand-blue/20"
+          className={cn(
+            "overflow-hidden border border-brand-blue/30 bg-gradient-to-br from-slate-950 via-slate-900 to-[#0c1222] shadow-2xl shadow-slate-950/50 ring-1 ring-brand-blue/20",
+            consumptionMobile ? "rounded-none border-x-0 sm:rounded-3xl sm:border-x" : "rounded-3xl"
+          )}
         >
           <div className="space-y-4 p-4 text-slate-100 sm:p-5 md:p-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-              <div className="min-w-0 flex-1 space-y-1">
+            <div
+              className={cn(
+                "flex flex-col gap-3",
+                !consumptionMobile && "md:flex-row md:items-start md:justify-between md:gap-4"
+              )}
+            >
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                     {lesson.lesson_type === "video" ? "Vídeo" : "Material"}
@@ -130,12 +152,64 @@ export function IntegratedLessonPlayer({
                   ) : null}
                 </p>
               </div>
-              <div className="flex w-full flex-col gap-2 md:w-auto md:items-end">
+
+              {!consumptionMobile ? (
+                <div className="flex w-full flex-col gap-2 md:w-auto md:items-end">
+                  <Button
+                    type="button"
+                    variant={isCompleted ? "default" : "outline"}
+                    className={cn(
+                      "w-full md:w-auto",
+                      isCompleted
+                        ? "border-0 bg-brand-cyan/90 text-slate-950 hover:bg-brand-cyan"
+                        : "border-white/25 bg-white/5 text-white hover:bg-white/10",
+                      completeDisabled && "cursor-not-allowed opacity-45 hover:bg-white/5"
+                    )}
+                    onClick={onToggleComplete}
+                    disabled={completeDisabled}
+                  >
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                    {isCompleted ? "Concluída" : "Marcar concluída"}
+                  </Button>
+                  {completeBlocked ? (
+                    <p className="text-center text-[11px] leading-snug text-slate-500 md:max-w-[220px] md:text-right">{hint}</p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
+            <div className={cn(consumptionMobile && "-mx-4 overflow-hidden sm:mx-0 sm:rounded-xl")}>
+              {lesson.lesson_type === "video" && lesson.video_url ? (
+                <VaPremiumVideoPlayer
+                  lessonKey={lesson.id}
+                  src={lesson.video_url}
+                  initialTimeSeconds={initialVideoTimeSeconds}
+                  initialMaxWatchedSeconds={initialMaxWatchedSeconds}
+                  onTick={onVideoTick}
+                  onPause={onVideoPauseSave}
+                  onEnded={onVideoEnded}
+                />
+              ) : lesson.lesson_type === "material" && lesson.material_url ? (
+                <VaPremiumPdfViewer
+                  lessonKey={lesson.id}
+                  url={lesson.material_url}
+                  title={lesson.title}
+                  onReachedLastPage={onPdfReachedLastPage}
+                />
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-300">
+                  Conteúdo indisponível para esta aula. Verifique com o administrador.
+                </div>
+              )}
+            </div>
+
+            {consumptionMobile ? (
+              <div className="flex flex-col gap-2 pt-1">
                 <Button
                   type="button"
                   variant={isCompleted ? "default" : "outline"}
                   className={cn(
-                    "w-full md:w-auto",
+                    "min-h-[48px] w-full sm:max-w-md",
                     isCompleted
                       ? "border-0 bg-brand-cyan/90 text-slate-950 hover:bg-brand-cyan"
                       : "border-white/25 bg-white/5 text-white hover:bg-white/10",
@@ -148,33 +222,10 @@ export function IntegratedLessonPlayer({
                   {isCompleted ? "Concluída" : "Marcar concluída"}
                 </Button>
                 {completeBlocked ? (
-                  <p className="text-center text-[11px] leading-snug text-slate-500 md:max-w-[220px] md:text-right">{hint}</p>
+                  <p className="text-center text-[11px] leading-snug text-slate-500">{hint}</p>
                 ) : null}
               </div>
-            </div>
-
-            {lesson.lesson_type === "video" && lesson.video_url ? (
-              <VaPremiumVideoPlayer
-                lessonKey={lesson.id}
-                src={lesson.video_url}
-                initialTimeSeconds={initialVideoTimeSeconds}
-                initialMaxWatchedSeconds={initialMaxWatchedSeconds}
-                onTick={onVideoTick}
-                onPause={onVideoPauseSave}
-                onEnded={onVideoEnded}
-              />
-            ) : lesson.lesson_type === "material" && lesson.material_url ? (
-              <VaPremiumPdfViewer
-                lessonKey={lesson.id}
-                url={lesson.material_url}
-                title={lesson.title}
-                onReachedLastPage={onPdfReachedLastPage}
-              />
-            ) : (
-              <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-300">
-                Conteúdo indisponível para esta aula. Verifique com o administrador.
-              </div>
-            )}
+            ) : null}
           </div>
         </motion.div>
       )}
