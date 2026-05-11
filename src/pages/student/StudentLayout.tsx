@@ -115,12 +115,8 @@ export default function StudentLayout() {
       if (!user) return;
 
       try {
-        const { data: enrollments } = await supabase
-          .from("enrollments")
-          .select("course_id")
-          .eq("user_id", user.id)
-          .eq("status", "active");
-        const enrolledCourseIds = (enrollments ?? []).map((e) => e.course_id);
+        const { data: activeCourses } = await supabase.from("courses").select("id").eq("is_active", true);
+        const enrolledCourseIds = (activeCourses ?? []).map((c) => c.id);
 
         if (enrolledCourseIds.length === 0) {
           setUserStats({

@@ -63,12 +63,8 @@ export default function StudentProgress() {
       if (!user) return;
 
       try {
-        const { data: enrollments } = await supabase
-          .from("enrollments")
-          .select("course_id")
-          .eq("user_id", user.id)
-          .eq("status", "active");
-        const courseIds = (enrollments ?? []).map((e) => e.course_id);
+        const { data: courseRows } = await supabase.from("courses").select("id").eq("is_active", true);
+        const courseIds = (courseRows ?? []).map((c) => c.id);
         if (courseIds.length === 0) {
           setStats({
             totalLessons: 0,
@@ -326,7 +322,7 @@ export default function StudentProgress() {
           },
           {
             icon: Clock3,
-            label: "Cursos matriculados",
+            label: "Cursos disponíveis",
             value: stats.totalCourses,
             pct: 0,
             hasBar: false,

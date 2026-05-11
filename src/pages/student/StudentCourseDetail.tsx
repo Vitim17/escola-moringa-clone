@@ -70,14 +70,13 @@ export default function StudentCourseDetail() {
       if (!user || !courseId) return;
       try {
         if (!isAdmin) {
-          const { data: enr } = await supabase
-            .from("enrollments")
+          const { data: activeCourse } = await supabase
+            .from("courses")
             .select("id")
-            .eq("user_id", user.id)
-            .eq("course_id", courseId)
-            .eq("status", "active")
+            .eq("id", courseId)
+            .eq("is_active", true)
             .maybeSingle();
-          if (!enr) {
+          if (!activeCourse) {
             setAllowed(false);
             setLoading(false);
             return;
@@ -297,7 +296,7 @@ export default function StudentCourseDetail() {
       <EmptyState
         icon={Lock}
         title="Acesso não autorizado"
-        description="Você não está matriculado neste curso."
+        description="Este curso não está disponível ou foi desativado."
         primaryAction={{ label: "Voltar para cursos", to: "/escola/cursos" }}
       />
     );

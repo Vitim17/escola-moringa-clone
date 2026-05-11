@@ -25,7 +25,7 @@ interface LessonData {
 
 export default function VideoPlayer() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const { user, loading: authLoading, isAdmin } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [lesson, setLesson] = useState<LessonData | null>(null);
   const [resolvedVideoUrl, setResolvedVideoUrl] = useState<string | null>(null);
@@ -113,20 +113,6 @@ export default function VideoPlayer() {
           return;
         }
 
-        const { data: enr } = await supabase
-          .from("enrollments")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("course_id", courseId)
-          .eq("status", "active")
-          .maybeSingle();
-
-        if (!enr && !isAdmin) {
-          setDenied(true);
-          setLoading(false);
-          return;
-        }
-
         const videoResolved =
           row.lesson_type === "video"
             ? await resolveMediaUrl("lesson-videos", row.video_url, row.video_storage_path)
@@ -157,7 +143,7 @@ export default function VideoPlayer() {
       }
     };
     void fetchData();
-  }, [lessonId, user, isAdmin]);
+  }, [lessonId, user]);
 
   const videoInitial = useMemo(() => {
     if (!lesson || lesson.lesson_type !== "video") {

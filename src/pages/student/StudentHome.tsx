@@ -16,9 +16,6 @@ interface CourseRow {
   thumbnail_url: string | null;
   thumbnail_storage_path?: string | null;
 }
-interface EnrollmentRow {
-  course_id: string;
-}
 interface ModuleRow {
   id: string;
   course_id: string;
@@ -33,7 +30,7 @@ interface ProgressRow {
 }
 
 export default function StudentHome() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [modules, setModules] = useState<ModuleRow[]>([]);
@@ -44,18 +41,8 @@ export default function StudentHome() {
     const fetchData = async () => {
       if (!user) return;
       try {
-        let courseIds: string[] = [];
-        if (isAdmin) {
-          const { data } = await supabase.from("courses").select("id").eq("is_active", true);
-          courseIds = (data ?? []).map((c) => c.id);
-        } else {
-          const { data } = await supabase
-            .from("enrollments")
-            .select("course_id")
-            .eq("user_id", user.id)
-            .eq("status", "active");
-          courseIds = ((data as EnrollmentRow[] | null) ?? []).map((e) => e.course_id);
-        }
+        const { data } = await supabase.from("courses").select("id").eq("is_active", true);
+        const courseIds = (data ?? []).map((c) => c.id);
 
         if (courseIds.length === 0) {
           setCourses([]);
@@ -102,7 +89,7 @@ export default function StudentHome() {
       }
     };
     void fetchData();
-  }, [user, isAdmin]);
+  }, [user]);
 
   const stats = useMemo(() => {
     const completedIds = new Set(progress.filter((p) => p.completed).map((p) => p.lesson_id));
@@ -154,12 +141,12 @@ export default function StudentHome() {
 
       <Card>
         <CardContent className="p-6 space-y-4">
-          <h2 className="font-heading text-xl font-semibold">Cursos matriculados</h2>
+          <h2 className="font-heading text-xl font-semibold">Cursos disponíveis</h2>
           {courses.length === 0 ? (
             <EmptyState
               icon={GraduationCap}
               title="Você ainda não possui cursos"
-              description="Peça ao administrador para liberar sua matrícula."
+              description="Quando houver cursos ativos publicados, eles aparecerão aqui."
             />
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

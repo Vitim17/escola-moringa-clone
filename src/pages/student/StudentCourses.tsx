@@ -16,10 +16,6 @@ interface CourseRow {
   is_active: boolean;
 }
 
-interface EnrollmentRow {
-  course_id: string;
-}
-
 interface LessonProgressRow {
   lesson_id: string;
   completed: boolean;
@@ -36,7 +32,7 @@ interface ModuleRow {
 }
 
 export default function StudentCourses() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [modules, setModules] = useState<ModuleRow[]>([]);
@@ -47,18 +43,8 @@ export default function StudentCourses() {
     const fetchData = async () => {
       if (!user) return;
       try {
-        let allowedCourseIds: string[] = [];
-        if (isAdmin) {
-          const { data: allCourses } = await supabase.from("courses").select("id").eq("is_active", true);
-          allowedCourseIds = (allCourses ?? []).map((c) => c.id);
-        } else {
-          const { data: enrollments } = await supabase
-            .from("enrollments")
-            .select("course_id")
-            .eq("user_id", user.id)
-            .eq("status", "active");
-          allowedCourseIds = ((enrollments as EnrollmentRow[] | null) ?? []).map((e) => e.course_id);
-        }
+        const { data: allCourses } = await supabase.from("courses").select("id").eq("is_active", true);
+        const allowedCourseIds = (allCourses ?? []).map((c) => c.id);
 
         if (allowedCourseIds.length === 0) {
           setCourses([]);
@@ -109,7 +95,7 @@ export default function StudentCourses() {
       }
     };
     void fetchData();
-  }, [user, isAdmin]);
+  }, [user]);
 
   const progressByCourse = useMemo(() => {
     const completedIds = new Set(progress.filter((p) => p.completed).map((p) => p.lesson_id));
@@ -147,8 +133,8 @@ export default function StudentCourses() {
     return (
       <EmptyState
         icon={GraduationCap}
-        title="Nenhum curso matriculado"
-        description="Assim que sua empresa liberar matrículas, seus cursos aparecerão aqui."
+        title="Nenhum curso disponível"
+        description="Quando o administrador publicar cursos ativos, eles aparecerão aqui."
       />
     );
   }
@@ -159,7 +145,7 @@ export default function StudentCourses() {
         <IconBadge icon={GraduationCap} variant="gradient" size="lg" />
         <div>
           <h2 className="font-heading text-2xl font-bold text-foreground">Meus cursos</h2>
-          <p className="text-muted-foreground">Cursos em que você está matriculado</p>
+          <p className="text-muted-foreground">Cursos ativos liberados para colaboradores</p>
         </div>
       </div>
 
