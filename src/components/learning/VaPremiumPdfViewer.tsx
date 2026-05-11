@@ -21,6 +21,8 @@ export interface VaPremiumPdfViewerProps {
   lessonKey: string;
   url: string;
   title: string;
+  initialPage?: number;
+  onPageChange?: (currentPage: number, totalPages: number) => void;
   onReachedLastPage: () => void;
 }
 
@@ -36,11 +38,20 @@ function useNarrowToolbar() {
   return narrow;
 }
 
-export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }: VaPremiumPdfViewerProps) {
+export function VaPremiumPdfViewer({
+  lessonKey,
+  url,
+  title,
+  initialPage = 1,
+  onPageChange,
+  onReachedLastPage,
+}: VaPremiumPdfViewerProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
+  const onPageChangeRef = useRef(onPageChange);
+  const onReachedLastPageRef = useRef(onReachedLastPage);
   const pinchStartRef = useRef<{ d0: number; s0: number } | null>(null);
   /** Cancela render anterior — evita “Cannot use the same canvas during multiple render()”. */
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
@@ -55,6 +66,11 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
   const [fs, setFs] = useState(false);
   const [lastGate, setLastGate] = useState(false);
   const narrowToolbar = useNarrowToolbar();
+
+  useEffect(() => {
+    onPageChangeRef.current = onPageChange;
+    onReachedLastPageRef.current = onReachedLastPage;
+  }, [onPageChange, onReachedLastPage]);
 
   useEffect(() => {
     scaleRef.current = scale;
@@ -91,6 +107,13 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
         }
         setPdf(doc);
         setNumPages(doc.numPages);
+        const safeInitialPage = Math.min(Math.max(1, initialPage || 1), doc.numPages || 1);
+        setPageNumber(safeInitialPage);
+        onPageChangeRef.current?.(safeInitialPage, doc.numPages);
+        if (safeInitialPage === doc.numPages && doc.numPages > 0) {
+          setLastGate(true);
+          onReachedLastPageRef.current();
+        }
       })
       .catch((e: Error) => {
         if (!cancelled) setError(e.message || "Não foi possível carregar o PDF.");
@@ -102,7 +125,7 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     return () => {
       cancelled = true;
     };
-  }, [url, lessonKey]);
+  }, [url, lessonKey, initialPage]);
 
   const renderPage = useCallback(async () => {
     const doc = pdf;
@@ -182,9 +205,10 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     if (!numPages) return;
     const next = Math.min(Math.max(1, n), numPages);
     setPageNumber(next);
+    onPageChangeRef.current?.(next, numPages);
     if (next === numPages && numPages > 0) {
       setLastGate(true);
-      onReachedLastPage();
+      onReachedLastPageRef.current();
     }
   };
 
@@ -220,25 +244,25 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
     <div
       ref={shellRef}
       className={cn(
-        "flex min-h-[min(52dvh,640px)] flex-col overflow-hidden rounded-2xl border border-brand-blue/30 bg-gradient-to-b from-slate-950 to-[#0a0f1a] shadow-2xl ring-1 ring-white/10 sm:min-h-[480px]",
+        "surface-player flex min-h-[min(52dvh,640px)] flex-col overflow-hidden rounded-[var(--radius-card)] sm:min-h-[480px]",
         fs && "rounded-none border-0"
       )}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2.5 sm:px-4 sm:py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-cyan/80">Material PDF</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55">Material PDF</p>
           <p className="truncate font-heading text-sm font-semibold text-white sm:text-base">{title}</p>
         </div>
-        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 sm:inline-flex">
-          <Shield className="h-3.5 w-3.5 text-brand-cyan/80" aria-hidden />
+        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/80 sm:inline-flex">
+          <Shield className="h-3.5 w-3.5 text-[color:var(--brand-cyan)]" aria-hidden />
           Leitura protegida
         </span>
       </div>
 
       <div
         ref={wrapRef}
-        className="relative min-h-[48dvh] flex-1 overflow-auto overscroll-y-contain bg-[#0d121c] [-webkit-overflow-scrolling:touch] md:min-h-[48vh]"
+        className="surface-player-deep relative min-h-[48dvh] flex-1 overflow-auto overscroll-y-contain [-webkit-overflow-scrolling:touch] md:min-h-[48vh]"
         onContextMenu={(e) => e.preventDefault()}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
@@ -246,28 +270,28 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
         onTouchCancel={onTouchEnd}
       >
         {loading ? (
-          <div className="flex min-h-[280px] items-center justify-center gap-2 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-cyan" />
+          <div className="flex min-h-[280px] items-center justify-center gap-2 text-white/60">
+            <Loader2 className="h-7 w-7 animate-spin text-[color:var(--brand-cyan)]" />
             <span className="text-sm">Carregando documento…</span>
           </div>
         ) : error ? (
           <div className="flex min-h-[280px] items-center justify-center p-6 text-center text-sm text-red-300">{error}</div>
         ) : (
           <div ref={measureRef} className="mx-auto flex w-full max-w-[min(100%,920px)] justify-center px-2 py-3 sm:px-4 sm:py-4">
-            <canvas ref={canvasRef} className="max-w-full shadow-2xl shadow-black/50" />
+            <canvas ref={canvasRef} className="max-w-full shadow-2xl shadow-black/40" />
           </div>
         )}
       </div>
 
       <div
         className={cn(
-          "flex-shrink-0 border-t border-white/10 bg-gradient-to-t from-black via-black/95 to-black/80 backdrop-blur",
+          "surface-player-toolbar flex-shrink-0",
           narrowToolbar ? "sticky bottom-0 z-20 pb-safe pt-2" : "px-2 py-3 pb-safe sm:px-3 md:px-4"
         )}
       >
         {narrowToolbar ? (
           <div className="flex flex-col gap-2 px-2 pb-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-button)] border border-white/[0.06] bg-white/[0.03] px-1.5 py-1">
               <Button
                 type="button"
                 size="icon"
@@ -277,9 +301,9 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => go(pageNumber - 1)}
                 aria-label="Página anterior"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5" strokeWidth={1.75} />
               </Button>
-              <span className="min-w-0 flex-1 text-center font-mono text-xs tabular-nums text-slate-200">
+              <span className="min-w-0 flex-1 text-center font-mono text-xs tabular-nums text-white/85">
                 {numPages ? `${pageNumber} / ${numPages}` : "—"}
               </span>
               <Button
@@ -291,10 +315,10 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => go(pageNumber + 1)}
                 aria-label="Próxima página"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
               </Button>
             </div>
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-1 rounded-[var(--radius-button)] border border-white/[0.06] bg-white/[0.03] px-1.5 py-1">
               <Button
                 type="button"
                 size="icon"
@@ -303,7 +327,7 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => setScale((s) => Math.max(0.65, s - 0.12))}
                 aria-label="Diminuir zoom"
               >
-                <Minus className="h-5 w-5" />
+                <Minus className="h-5 w-5" strokeWidth={1.75} />
               </Button>
               <Button
                 type="button"
@@ -313,7 +337,7 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => setScale((s) => Math.min(3.2, s + 0.12))}
                 aria-label="Aumentar zoom"
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-5 w-5" strokeWidth={1.75} />
               </Button>
               <Button
                 type="button"
@@ -323,7 +347,7 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => void fitWidth()}
                 aria-label="Ajustar à largura"
               >
-                <StretchHorizontal className="h-5 w-5" />
+                <StretchHorizontal className="h-5 w-5" strokeWidth={1.75} />
               </Button>
               <Button
                 type="button"
@@ -333,80 +357,84 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
                 onClick={() => void toggleFs()}
                 aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
               >
-                {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                {fs ? <Minimize className="h-5 w-5" strokeWidth={1.75} /> : <Maximize className="h-5 w-5" strokeWidth={1.75} />}
               </Button>
             </div>
           </div>
         ) : (
           <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            {/* Grupo de navegação — segmentado */}
+            <div className="inline-flex items-center gap-1 rounded-[var(--radius-button)] border border-white/[0.06] bg-white/[0.03] px-1.5 py-1">
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10"
+                className="h-9 w-9 text-white hover:bg-white/10"
                 disabled={pageNumber <= 1 || loading}
                 onClick={() => go(pageNumber - 1)}
                 aria-label="Página anterior"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
               </Button>
-              <span className="min-w-[96px] text-center font-mono text-xs tabular-nums text-slate-200 sm:text-sm">
+              <span className="min-w-[88px] text-center font-mono text-xs tabular-nums text-white/85">
                 {numPages ? `${pageNumber} / ${numPages}` : "—"}
               </span>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-10 w-10 text-white hover:bg-white/10"
+                className="h-9 w-9 text-white hover:bg-white/10"
                 disabled={!numPages || pageNumber >= numPages || loading}
                 onClick={() => go(pageNumber + 1)}
                 aria-label="Próxima página"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+            {/* Grupo de zoom/ajuste/fs — segmentado */}
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border border-white/[0.06] bg-white/[0.03] px-1.5 py-1 sm:flex-nowrap">
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                className="h-9 w-9 text-white hover:bg-white/10"
                 onClick={() => setScale((s) => Math.max(0.65, s - 0.1))}
                 aria-label="Diminuir zoom"
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-4 w-4" strokeWidth={1.75} />
               </Button>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                className="h-9 w-9 text-white hover:bg-white/10"
                 onClick={() => setScale((s) => Math.min(3.2, s + 0.1))}
                 aria-label="Aumentar zoom"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
               </Button>
+              <span className="mx-1 hidden h-5 w-px bg-white/[0.08] sm:block" aria-hidden />
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="gap-2 text-white hover:bg-white/10 max-sm:h-11 max-sm:w-full max-sm:justify-center"
+                className="gap-2 text-white hover:bg-white/10 max-sm:h-9 max-sm:px-2"
                 onClick={() => void fitWidth()}
               >
-                <StretchHorizontal className="h-4 w-4" />
-                Ajustar largura
+                <StretchHorizontal className="h-4 w-4" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Ajustar</span>
               </Button>
+              <span className="mx-1 hidden h-5 w-px bg-white/[0.08] sm:block" aria-hidden />
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
-                className="h-11 w-11 text-white hover:bg-white/10 sm:h-10 sm:w-10"
+                className="h-9 w-9 text-white hover:bg-white/10"
                 onClick={() => void toggleFs()}
                 aria-label={fs ? "Sair da tela cheia" : "Tela cheia"}
               >
-                {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                {fs ? <Minimize className="h-4 w-4" strokeWidth={1.75} /> : <Maximize className="h-4 w-4" strokeWidth={1.75} />}
               </Button>
             </div>
           </div>
@@ -415,8 +443,8 @@ export function VaPremiumPdfViewer({ lessonKey, url, title, onReachedLastPage }:
 
       <p
         className={cn(
-          "flex-shrink-0 border-t border-white/5 px-4 py-2 text-center text-[11px]",
-          lastGate ? "text-brand-cyan/90" : "text-slate-500"
+          "flex-shrink-0 border-t border-white/[0.06] bg-[color:var(--brand-navy-deep)] px-4 py-2 text-center text-[11px]",
+          lastGate ? "text-[color:var(--brand-cyan)]/90" : "text-white/45"
         )}
       >
         {lastGate

@@ -6,23 +6,29 @@ import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold ring-offset-background transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 font-sans min-h-[44px] min-w-[44px]",
+  "inline-flex touch-manipulation items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-button)] text-sm font-semibold ring-offset-background transition-[transform,box-shadow,background-color,border-color,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 font-sans min-h-[44px] min-w-[44px]",
   {
     variants: {
       variant: {
-        default: "bg-gradient-accent text-white shadow-md shadow-blue-500/20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/25 active:scale-[0.985]",
+        default:
+          "bg-brand-navy text-white shadow-md shadow-slate-900/10 hover:bg-[#151a5c] hover:shadow-lg hover:shadow-slate-900/14 active:scale-[0.99]",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-md",
-        outline: "border border-brand-blue/24 bg-white text-brand-graphite shadow-sm hover:-translate-y-0.5 hover:border-brand-blue/40 hover:bg-brand-soft hover:text-brand-navy",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
+        outline:
+          "border border-[color:var(--card-border)] bg-white/95 text-brand-navy shadow-sm hover:border-brand-blue/25 hover:bg-brand-tinted hover:text-brand-navy",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-brand-blue/10 shadow-sm",
+          "border border-transparent bg-brand-tinted/80 text-brand-navy shadow-sm hover:bg-brand-tinted hover:border-[color:var(--card-border)]",
         secondaryOnDark:
-          "border border-white/45 bg-white/92 text-brand-navy shadow-[0_12px_30px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 hover:bg-white hover:text-brand-graphite disabled:bg-white/70 disabled:text-brand-navy/70",
-        ghost: "text-brand-graphite/80 hover:bg-brand-blue/10 hover:text-brand-navy",
-        link: "text-primary underline-offset-4 hover:underline",
-        hero: "bg-gradient-accent text-white shadow-lg shadow-blue-500/25 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.985]",
-        success: "bg-success text-primary-foreground hover:bg-success/90 shadow-md",
-        cta: "bg-gradient-accent text-white shadow-md shadow-blue-500/20 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.985]",
+          "border border-white/38 bg-white/94 text-brand-navy shadow-[0_12px_30px_rgba(15,23,42,0.12)] hover:bg-white hover:text-brand-graphite disabled:bg-white/72 disabled:text-brand-navy/70",
+        ghost: "text-brand-graphite/85 hover:bg-brand-blue/[0.07] hover:text-brand-navy",
+        link: "text-primary underline-offset-4 hover:underline min-h-0 min-w-0 px-0 py-0",
+        hero:
+          "bg-gradient-primary text-white shadow-md shadow-[rgba(16,20,71,0.25)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[rgba(27,111,239,0.2)] active:scale-[0.985]",
+        success: "bg-success text-primary-foreground hover:bg-success/90 shadow-sm",
+        cta:
+          "bg-gradient-primary text-white shadow-md shadow-[rgba(16,20,71,0.22)] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[rgba(103,56,232,0.15)] active:scale-[0.985]",
+        dark:
+          "bg-gradient-dark-premium text-white shadow-md shadow-slate-950/25 hover:brightness-[1.06] active:scale-[0.985]",
       },
       size: {
         default: "h-11 px-5 py-2.5",

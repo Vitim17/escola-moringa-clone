@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, MessageSquare, SendHorizontal, AlertCircle } from "lucide-react";
+import { Loader2, MessageSquare, SendHorizontal, AlertCircle, Users, Sparkles, BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/ds";
 import { cn } from "@/lib/utils";
 
@@ -162,11 +162,54 @@ export default function CommunityHub() {
 
   if (!channels.length) {
     return (
-      <EmptyState
-        icon={MessageSquare}
-        title="Comunidade sem canais"
-        description="Peça ao administrador para criar categorias e canais."
-      />
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="surface-section relative overflow-hidden rounded-[var(--radius-card)] p-6 sm:p-8">
+          <div className="relative">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-secondary)]">Comunidade corporativa</p>
+            <h2 className="mt-2 font-heading text-xl font-bold tracking-tight text-[color:var(--text-primary)] sm:text-2xl">Canais em preparação</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--text-secondary)]">
+              Ainda não há canais publicados para o seu acesso. Quando o administrador ativar categorias e canais, as conversas aparecerão nesta área.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="surface-card rounded-[var(--radius-card)] p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--text-primary)]">
+                  <Users className="icon-line-accent h-4 w-4" aria-hidden />
+                  O que esperar
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[color:var(--text-secondary)]">
+                  Salas por tema, moderação corporativa e histórico alinhado ao portal V.A Academy.
+                </p>
+              </div>
+              <div className="surface-card rounded-[var(--radius-card)] p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--text-primary)]">
+                  <Sparkles className="h-4 w-4 text-brand-purple" strokeWidth={1.75} aria-hidden />
+                  Enquanto isso
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[color:var(--text-secondary)]">
+                  Continue seus treinamentos obrigatórios e volte aqui para acompanhar novidades.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button asChild variant="cta" className="min-h-[44px] w-full sm:w-auto">
+                <Link to="/escola/cursos">Abrir treinamentos</Link>
+              </Button>
+              <Button asChild variant="outline" className="min-h-[44px] w-full sm:w-auto">
+                <Link to="/escola">Ir ao início</Link>
+              </Button>
+              <Button asChild variant="ghost" className="min-h-[44px] w-full justify-center sm:w-auto">
+                <Link to="/escola/perfil" className="inline-flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" aria-hidden />
+                  Conta corporativa
+                </Link>
+              </Button>
+            </div>
+            <p className="mt-5 text-[11px] leading-relaxed text-[color:var(--text-tertiary)]">
+              Se você é administrador, crie categorias e canais em <span className="font-medium text-[color:var(--text-secondary)]">Administração → Comunidade</span>.
+            </p>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -175,14 +218,14 @@ export default function CommunityHub() {
       {/* Lista de canais — mobile: tela cheia; desktop: coluna */}
       <div
         className={cn(
-          "flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card/70",
+          "flex min-h-0 flex-col overflow-hidden rounded-xl border border-[color:var(--card-border)] bg-brand-tinted/30 shadow-card",
           showChatPane ? "hidden lg:flex" : "flex flex-1",
           "lg:max-h-[calc(100dvh-10rem)]"
         )}
       >
-        <div className="border-b px-4 py-3">
-          <h2 className="font-heading text-base font-semibold md:text-lg">Canais</h2>
-          <p className="text-xs text-muted-foreground">Escolha um canal para conversar</p>
+        <div className="border-b border-[color:var(--card-border)]/80 bg-white/70 px-4 py-3 backdrop-blur-sm">
+          <h2 className="font-heading text-base font-semibold text-[color:var(--text-main)] md:text-lg">Canais</h2>
+          <p className="text-xs text-[color:var(--text-secondary)]">Escolha um canal para conversar</p>
         </div>
         <ScrollArea className="min-h-[40dvh] flex-1 lg:min-h-0">
           <div className="space-y-4 p-3">
@@ -198,8 +241,10 @@ export default function CommunityHub() {
                         navigate(`/escola/comunidade/canal/${c.id}`);
                       }}
                       className={cn(
-                        "flex min-h-[44px] w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium transition",
-                        active?.id === c.id ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-muted"
+                        "flex min-h-[44px] w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                        active?.id === c.id
+                          ? "bg-brand-navy text-white shadow-sm"
+                          : "text-[color:var(--text-main)] hover:bg-white/80"
                       )}
                     >
                       <span className="truncate"># {c.name}</span>
@@ -215,14 +260,14 @@ export default function CommunityHub() {
       {/* Chat */}
       <div
         className={cn(
-          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card/70",
+          "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[color:var(--card-border)] bg-white/85 shadow-card",
           showChatPane ? "flex min-h-[65dvh]" : "hidden lg:flex",
           "lg:min-h-[calc(100dvh-10rem)]"
         )}
       >
-        <div className="flex items-center gap-2 border-b px-4 py-3">
-          <MessageSquare className="h-4 w-4 shrink-0 text-brand-blue" />
-          <h3 className="min-w-0 flex-1 truncate font-semibold">{active?.name ?? "Canal"}</h3>
+        <div className="flex items-center gap-2 border-b border-[color:var(--card-border)]/80 bg-brand-tinted/35 px-4 py-3">
+          <MessageSquare className="h-4 w-4 shrink-0 text-brand-navy" />
+          <h3 className="min-w-0 flex-1 truncate font-semibold text-[color:var(--text-main)]">{active?.name ?? "Canal"}</h3>
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
@@ -281,6 +326,7 @@ export default function CommunityHub() {
               />
               <Button
                 type="button"
+                variant="default"
                 className="min-h-[44px] w-full shrink-0 sm:w-auto sm:min-w-[44px]"
                 onClick={() => void send()}
                 disabled={sending || !text.trim() || !active}

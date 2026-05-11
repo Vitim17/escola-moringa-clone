@@ -39,9 +39,9 @@ export interface VaPremiumVideoPlayerProps {
   src: string;
   initialTimeSeconds?: number;
   initialMaxWatchedSeconds?: number;
-  onTick: (currentTime: number, maxWatchedTime: number) => void;
-  onPause: (currentTime: number, maxWatchedTime: number) => void;
-  onEnded: (currentTime: number, maxWatchedTime: number) => void;
+  onTick: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
+  onPause: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
+  onEnded: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
 }
 
 export function VaPremiumVideoPlayer({
@@ -146,6 +146,7 @@ export function VaPremiumVideoPlayer({
     const start = clampSeek(Math.min(initialTimeSeconds, maxWatchedRef.current));
     v.currentTime = start;
     setCurrentTime(start);
+    onTick(start, maxWatchedRef.current, d);
   };
 
   const handleTimeUpdate = () => {
@@ -154,7 +155,7 @@ export function VaPremiumVideoPlayer({
     const t = v.currentTime;
     maxWatchedRef.current = Math.max(maxWatchedRef.current, t);
     setCurrentTime(t);
-    onTick(t, maxWatchedRef.current);
+    onTick(t, maxWatchedRef.current, duration || v.duration || 0);
   };
 
   const togglePlay = () => {
@@ -165,7 +166,7 @@ export function VaPremiumVideoPlayer({
       setPlaying(false);
       setChromeVisible(true);
       clearHideTimer();
-      onPause(v.currentTime, maxWatchedRef.current);
+      onPause(v.currentTime, maxWatchedRef.current, duration || v.duration || 0);
     } else {
       void v
         .play()
@@ -250,12 +251,12 @@ export function VaPremiumVideoPlayer({
     <div
       ref={shellRef}
       className={cn(
-        "va-player-shell relative overflow-hidden rounded-none border border-brand-blue/35 bg-gradient-to-b from-slate-950 to-[#070b14] shadow-2xl ring-1 ring-white/10 sm:rounded-2xl",
+        "va-player-shell surface-player relative overflow-hidden rounded-none sm:rounded-[var(--radius-card)]",
         fs && "rounded-none border-0 ring-0"
       )}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="relative aspect-video w-full bg-black">
+      <div className="relative aspect-video w-full bg-[#070a26]">
         <video
           key={`${lessonKey}-${src}`}
           ref={videoRef}
@@ -275,7 +276,7 @@ export function VaPremiumVideoPlayer({
             setChromeVisible(true);
             clearHideTimer();
             const v = videoRef.current;
-            if (v) onPause(v.currentTime, maxWatchedRef.current);
+            if (v) onPause(v.currentTime, maxWatchedRef.current, duration || v.duration || 0);
           }}
           onPlay={() => {
             setPlaying(true);
@@ -286,7 +287,7 @@ export function VaPremiumVideoPlayer({
             setPlaying(false);
             setChromeVisible(true);
             const t = v?.currentTime ?? 0;
-            onEnded(t, maxWatchedRef.current);
+            onEnded(t, maxWatchedRef.current, duration || v?.duration || 0);
           }}
           onContextMenu={(e) => e.preventDefault()}
           onClick={(e) => {
@@ -311,15 +312,15 @@ export function VaPremiumVideoPlayer({
           )}
         >
           <div className="pointer-events-none absolute bottom-[76px] left-3 right-3 sm:bottom-[88px] sm:left-4 sm:right-4 lg:bottom-[92px]">
-            <div className="h-1 w-full overflow-hidden rounded-full bg-white/12">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-white/25 transition-[width] duration-150"
+                className="h-full rounded-full bg-white/22 transition-[width] duration-150"
                 style={{ width: `${Math.min(100, (maxWatched / dur) * 100)}%` }}
               />
             </div>
           </div>
 
-          <div className="pointer-events-auto bg-gradient-to-t from-black via-black/90 to-transparent px-2 pb-safe pt-10 sm:px-3 sm:pb-3 sm:pt-12 md:px-4 md:pt-14">
+          <div className="pointer-events-auto bg-gradient-to-t from-[#06091f] via-[#06091f]/85 to-transparent px-2 pb-safe pt-10 sm:px-3 sm:pb-3 sm:pt-12 md:px-4 md:pt-14">
             <label className="mb-2 block sm:mb-3" onPointerDown={() => narrowMobile && showChrome()}>
               <span className="sr-only">Posição na linha do tempo</span>
               <input
@@ -374,9 +375,9 @@ export function VaPremiumVideoPlayer({
                 >
                   <RotateCw className="h-4 w-4" />
                 </Button>
-                <span className="min-w-0 max-w-[5.5rem] truncate font-mono text-[10px] tabular-nums text-slate-200 sm:max-w-none sm:min-w-[88px] sm:text-xs">
+                <span className="min-w-0 max-w-[5.5rem] truncate font-mono text-[10px] tabular-nums text-white/85 sm:max-w-none sm:min-w-[88px] sm:text-xs">
                   {formatTime(currentTime)}
-                  <span className="text-slate-500"> / </span>
+                  <span className="text-white/40"> / </span>
                   {formatTime(duration)}
                 </span>
               </div>
@@ -429,32 +430,32 @@ export function VaPremiumVideoPlayer({
           height: 8px;
         }
         .va-timeline-range::-webkit-slider-runnable-track {
-          height: 8px;
+          height: 6px;
           border-radius: 9999px;
-          background: linear-gradient(90deg, rgba(148,163,184,0.35) 0%, rgba(148,163,184,0.35) 100%);
+          background: rgba(255,255,255,0.14);
         }
         .va-timeline-range::-webkit-slider-thumb {
           -webkit-appearance: none;
           appearance: none;
-          width: 16px;
-          height: 16px;
+          width: 14px;
+          height: 14px;
           border-radius: 9999px;
-          background: linear-gradient(135deg, #38bdf8, #6366f1);
-          border: 2px solid rgba(255,255,255,0.85);
+          background: linear-gradient(135deg, #1b6fef, #6738e8);
+          border: 2px solid rgba(255,255,255,0.92);
           margin-top: -4px;
-          box-shadow: 0 2px 10px rgba(56,189,248,0.45);
+          box-shadow: 0 1px 6px rgba(16,20,71,0.55);
         }
         .va-timeline-range::-moz-range-track {
-          height: 8px;
+          height: 6px;
           border-radius: 9999px;
-          background: rgba(148,163,184,0.35);
+          background: rgba(255,255,255,0.14);
         }
         .va-timeline-range::-moz-range-thumb {
-          width: 16px;
-          height: 16px;
+          width: 14px;
+          height: 14px;
           border-radius: 9999px;
-          background: linear-gradient(135deg, #38bdf8, #6366f1);
-          border: 2px solid rgba(255,255,255,0.85);
+          background: linear-gradient(135deg, #1b6fef, #6738e8);
+          border: 2px solid rgba(255,255,255,0.92);
         }
       `}</style>
     </div>

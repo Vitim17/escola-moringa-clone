@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveMediaUrl } from "@/lib/storage";
 import { GraduationCap } from "lucide-react";
-import { EmptyState, IconBadge, SkeletonCardGrid } from "@/components/ds";
+import { EmptyState, SkeletonCardGrid } from "@/components/ds";
 import { CourseCardPremium } from "@/components/premium";
 
 interface CourseRow {
@@ -140,16 +140,28 @@ export default function StudentCourses() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <IconBadge icon={GraduationCap} variant="gradient" size="lg" />
-        <div>
-          <h2 className="font-heading text-2xl font-bold text-foreground">Meus cursos</h2>
-          <p className="text-muted-foreground">Cursos ativos liberados para colaboradores</p>
+    <div className="space-y-6 md:space-y-7">
+      <header className="flex flex-col gap-2 border-b border-[color:var(--divider)] pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <GraduationCap className="icon-line h-4 w-4" aria-hidden />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[color:var(--text-secondary)]">
+              Catálogo
+            </p>
+          </div>
+          <h2 className="mt-1 font-heading text-xl font-bold tracking-tight text-[color:var(--text-primary)] sm:text-2xl">
+            Treinamentos
+          </h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-[color:var(--text-secondary)]">
+            Catálogo ativo — progresso e metadados por curso.
+          </p>
         </div>
-      </div>
+        <p className="text-[11px] tabular-nums text-[color:var(--text-tertiary)] sm:text-right">
+          {courses.length} {courses.length === 1 ? "curso disponível" : "cursos disponíveis"}
+        </p>
+      </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         {courses.map((course) => {
           const p = progressByCourse.get(course.id) ?? { total: 0, completed: 0, percent: 0 };
           return (
@@ -159,7 +171,7 @@ export default function StudentCourses() {
               description={course.description}
               thumbnailUrl={course.thumbnail_url}
               progressPercent={p.percent}
-              progressLabel={`${p.completed}/${p.total} aulas`}
+              progressLabel={`${p.completed}/${p.total} conteúdos`}
               ctaLabel={p.percent > 0 && p.percent < 100 ? "Continuar assistindo" : "Abrir curso"}
               to={`/escola/curso/${course.id}`}
             />

@@ -6,15 +6,16 @@ type IconBadgeSize = "sm" | "md" | "lg" | "xl";
 type IconBadgeShape = "rounded" | "circle";
 
 const variantClasses: Record<IconBadgeVariant, string> = {
-  blue: "border-brand-blue/15 bg-brand-blue/10 text-brand-blue shadow-blue-500/10",
-  cyan: "border-brand-cyan/20 bg-brand-cyan/12 text-brand-blue shadow-cyan-500/10",
-  purple: "border-brand-purple/15 bg-brand-purple/10 text-brand-purple shadow-purple-500/10",
-  gradient: "border-brand-blue/18 bg-[linear-gradient(135deg,rgba(23,105,224,0.12),rgba(122,33,216,0.12))] text-brand-blue shadow-blue-500/10",
-  soft: "border-brand-blue/12 bg-white/80 text-brand-navy shadow-blue-500/10",
-  white: "border-white/35 bg-white/90 text-brand-blue shadow-blue-500/10",
-  dark: "border-brand-navy/15 bg-brand-navy text-white shadow-blue-500/20",
-  navy: "border-white/12 bg-white/10 text-white shadow-blue-500/15",
-  light: "border-white/20 bg-white/15 text-white shadow-cyan-500/15",
+  blue: "border-brand-blue/14 bg-brand-blue/[0.08] text-brand-blue shadow-none",
+  cyan: "border-brand-cyan/18 bg-brand-cyan/[0.07] text-brand-navy shadow-none",
+  purple: "border-brand-purple/14 bg-brand-purple/[0.08] text-brand-purple shadow-none",
+  gradient:
+    "border-brand-blue/12 bg-[linear-gradient(145deg,rgba(16,20,71,0.06),rgba(27,111,239,0.08),rgba(103,56,232,0.07))] text-brand-navy shadow-none",
+  soft: "border-[color:var(--card-border)] bg-brand-tinted/60 text-brand-navy shadow-none",
+  white: "border-white/28 bg-white/88 text-brand-navy shadow-none",
+  dark: "border-white/10 bg-brand-navy text-white shadow-none",
+  navy: "border-white/10 bg-white/[0.09] text-white shadow-none",
+  light: "border-white/14 bg-white/[0.08] text-white shadow-none",
 };
 
 const sizeClasses: Record<IconBadgeSize, string> = {
@@ -49,19 +50,19 @@ export function IconBadge({
     <span
       aria-hidden={ariaHidden}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center border shadow-sm backdrop-blur-sm transition-all duration-300",
+        "inline-flex shrink-0 items-center justify-center border backdrop-blur-[2px] transition-[transform,box-shadow,background-color] duration-200",
         sizeClasses[size],
         shape === "circle" && "rounded-full",
         interactive && "hover:-translate-y-0.5 hover:shadow-lg",
         active
-          ? "border-white/25 bg-white/20 text-white shadow-lg shadow-cyan-500/20"
+          ? "border-white/22 bg-white/[0.14] text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
           : variantClasses[variant],
         className
       )}
     >
       {isValidElement(icon) ? icon : (() => {
         const Icon = icon as ElementType;
-        return <Icon strokeWidth={2.15} />;
+        return <Icon strokeWidth={1.75} />;
       })()}
     </span>
   );

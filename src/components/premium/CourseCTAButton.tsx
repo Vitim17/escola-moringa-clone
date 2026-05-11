@@ -11,9 +11,10 @@ export function CourseCTAButton({ onClick, label = "Continuar assistindo", disab
   return (
     <Button
       type="button"
+      variant="cta"
       onClick={onClick}
       disabled={disabled}
-      className="bg-gradient-to-r from-brand-blue to-purple-600 text-white shadow-lg shadow-brand-blue/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-brand-blue/20 disabled:pointer-events-none disabled:opacity-45 disabled:hover:translate-y-0"
+      className="disabled:pointer-events-none disabled:opacity-45"
     >
       <Play className="mr-2 h-4 w-4" />
       {label}

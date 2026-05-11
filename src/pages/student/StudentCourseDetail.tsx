@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveMediaUrl } from "@/lib/storage";
+import {
+  completeLesson,
+  contentTypeForLesson,
+  learningQueryKeys,
+  updateLessonProgress,
+  type LessonProgressSummary,
+} from "@/services/learningProgress";
 import { Loader2, Lock } from "lucide-react";
 import { EmptyState } from "@/components/ds";
 import {
@@ -43,14 +51,24 @@ interface LessonRow {
 }
 interface ProgressRow {
   lesson_id: string;
+  course_id?: string | null;
+  module_id?: string | null;
+  content_type?: "video" | "pdf" | "material" | "lesson";
   completed: boolean;
   progress_percent: number;
-  last_position_seconds?: number;
+  last_position_seconds?: number | null;
+  max_watched_seconds?: number | null;
+  duration_seconds?: number | null;
+  current_page?: number | null;
+  total_pages?: number | null;
+  completed_at?: string | null;
+  updated_at?: string | null;
 }
 
 export default function StudentCourseDetail() {
   const { courseId } = useParams();
   const { user, isAdmin } = useAuth();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [course, setCourse] = useState<CourseRow | null>(null);
@@ -63,6 +81,10 @@ export default function StudentCourseDetail() {
   const [pdfLastPage, setPdfLastPage] = useState(false);
   const lastPosRef = useRef(0);
   const maxWatchRef = useRef(0);
+  const durationRef = useRef(0);
+  const currentPageRef = useRef<number | null>(null);
+  const totalPagesRef = useRef<number | null>(null);
+  const pdfSaveTimerRef = useRef<number | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,7 +148,7 @@ export default function StudentCourseDetail() {
           const lessonIds = lRows.map((l) => l.id).filter(Boolean);
           let progressQuery = supabase
             .from("lesson_progress")
-            .select("lesson_id, completed, progress_percent, last_position_seconds")
+            .select("lesson_id, course_id, module_id, content_type, completed, progress_percent, last_position_seconds, max_watched_seconds, duration_seconds, current_page, total_pages, completed_at, updated_at")
             .eq("user_id", user.id);
           progressQuery =
             lessonIds.length === 1 ? progressQuery.eq("lesson_id", lessonIds[0]) : progressQuery.in("lesson_id", lessonIds);
@@ -184,85 +206,170 @@ export default function StudentCourseDetail() {
     return Math.round((progress.filter((p) => p.completed).length / lessons.length) * 100);
   }, [lessons.length, progress]);
 
+  const mergeProgressRow = useCallback((row: LessonProgressSummary | ProgressRow | null) => {
+    if (!row) return;
+    setProgress((prev) => {
+      const next = prev.filter((item) => item.lesson_id !== row.lesson_id);
+      next.push({
+        lesson_id: row.lesson_id,
+        course_id: row.course_id,
+        module_id: row.module_id,
+        content_type: row.content_type,
+        completed: Boolean(row.completed),
+        progress_percent: row.progress_percent ?? 0,
+        last_position_seconds: row.last_position_seconds ?? 0,
+        max_watched_seconds: row.max_watched_seconds ?? null,
+        duration_seconds: row.duration_seconds ?? null,
+        current_page: row.current_page ?? null,
+        total_pages: row.total_pages ?? null,
+        completed_at: row.completed_at ?? null,
+        updated_at: row.updated_at ?? null,
+      });
+      return next;
+    });
+  }, []);
+
   const saveProgress = useCallback(
     async (
       positionSeconds: number,
       maxWatchedForPercent: number,
-      completionIntent?: boolean /** true = marcar concluída; false = desmarcar; omitido = só salvar posição */
+      extra?: {
+        durationSeconds?: number | null;
+        currentPage?: number | null;
+        totalPages?: number | null;
+        progressPercent?: number | null;
+      }
     ) => {
       if (!user || !selectedLesson) return;
       setSavingProgress(true);
-      const duration = selectedLesson.duration_seconds ?? 0;
-      const watched = Math.max(positionSeconds, maxWatchedForPercent);
-      const percent =
-        duration > 0
-          ? Math.min(100, Math.round((watched / duration) * 100))
-          : completionIntent === true
-            ? 100
-            : Math.round(selectedLessonProgress?.progress_percent ?? 0);
-
-      let completed: boolean;
-      if (completionIntent === true) completed = true;
-      else if (completionIntent === false) completed = false;
-      else completed = Boolean(selectedLessonProgress?.completed);
-
-      await supabase.from("lesson_progress").upsert(
-        {
-          user_id: user.id,
-          lesson_id: selectedLesson.id,
-          last_position_seconds: Math.floor(positionSeconds),
-          progress_percent: completed ? 100 : percent,
-          completed,
-        },
-        { onConflict: "user_id,lesson_id" }
-      );
-      setProgress((prev) => {
-        const next = prev.filter((item) => item.lesson_id !== selectedLesson.id);
-        next.push({
-          lesson_id: selectedLesson.id,
-          completed,
-          progress_percent: completed ? 100 : percent,
-          last_position_seconds: Math.floor(positionSeconds),
+      try {
+        const row = await updateLessonProgress({
+          userId: user.id,
+          courseId,
+          moduleId: selectedLesson.module_id,
+          lessonId: selectedLesson.id,
+          contentType: contentTypeForLesson(selectedLesson),
+          lastPositionSeconds: Math.floor(positionSeconds),
+          maxWatchedSeconds: Math.floor(maxWatchedForPercent),
+          durationSeconds: extra?.durationSeconds ?? (durationRef.current || selectedLesson.duration_seconds),
+          currentPage: extra?.currentPage ?? currentPageRef.current,
+          totalPages: extra?.totalPages ?? totalPagesRef.current,
+          progressPercent: extra?.progressPercent ?? undefined,
         });
-        return next;
-      });
-      setSavingProgress(false);
+        mergeProgressRow(row);
+      } finally {
+        setSavingProgress(false);
+      }
     },
-    [user, selectedLesson, selectedLessonProgress]
+    [courseId, mergeProgressRow, selectedLesson, user]
   );
+
+  const markSelectedLessonComplete = useCallback(async () => {
+    if (!user || !selectedLesson) return;
+    if (selectedLessonProgress?.completed) return;
+    setSavingProgress(true);
+    try {
+      const row = await completeLesson({
+        userId: user.id,
+        courseId,
+        moduleId: selectedLesson.module_id,
+        lessonId: selectedLesson.id,
+        lessonTitle: selectedLesson.title,
+        contentType: contentTypeForLesson(selectedLesson),
+        lastPositionSeconds: Math.floor(lastPosRef.current),
+        maxWatchedSeconds: Math.floor(maxWatchRef.current),
+        durationSeconds: durationRef.current || selectedLesson.duration_seconds,
+        currentPage: currentPageRef.current,
+        totalPages: totalPagesRef.current,
+      });
+      mergeProgressRow(row);
+      await queryClient.invalidateQueries({ queryKey: learningQueryKeys.all });
+    } finally {
+      setSavingProgress(false);
+    }
+  }, [courseId, mergeProgressRow, queryClient, selectedLesson, selectedLessonProgress?.completed, user]);
 
   const videoInitial = useMemo(() => {
     if (!selectedLesson || selectedLesson.lesson_type !== "video") {
       return { initialVideoTimeSeconds: 0, initialMaxWatchedSeconds: 0 };
     }
     const p = progressMap.get(selectedLesson.id);
-    const dur = selectedLesson.duration_seconds ?? 0;
+    const dur = p?.duration_seconds ?? selectedLesson.duration_seconds ?? 0;
     const lp = p?.last_position_seconds ?? 0;
     const pp = p?.progress_percent ?? 0;
-    const max = dur > 0 ? Math.min(dur, Math.max(lp, (pp / 100) * dur)) : lp;
+    const watchedMax = p?.max_watched_seconds ?? 0;
+    const max = dur > 0 ? Math.min(dur, Math.max(lp, watchedMax, (pp / 100) * dur)) : Math.max(lp, watchedMax);
     const t = dur > 0 ? Math.min(lp, max) : lp;
     return { initialVideoTimeSeconds: t, initialMaxWatchedSeconds: max };
   }, [selectedLesson, progressMap]);
 
   useEffect(() => {
-    if (!selectedLessonId) return;
-    setVideoEnded(false);
-    setPdfLastPage(false);
-  }, [selectedLessonId]);
+    if (!selectedLesson) return;
+    const p = selectedLessonProgress;
+    lastPosRef.current = Number(p?.last_position_seconds ?? 0);
+    maxWatchRef.current = Number(p?.max_watched_seconds ?? 0);
+    durationRef.current = Number(p?.duration_seconds ?? selectedLesson.duration_seconds ?? 0);
+    currentPageRef.current = p?.current_page ?? null;
+    totalPagesRef.current = p?.total_pages ?? null;
+    const watchedEnough =
+      selectedLesson.lesson_type === "video" &&
+      (Boolean(p?.completed) ||
+        Number(p?.progress_percent ?? 0) >= 95 ||
+        (durationRef.current > 0 && maxWatchRef.current >= durationRef.current * 0.95));
+    const readEnough =
+      selectedLesson.lesson_type === "material" &&
+      (Boolean(p?.completed) ||
+        (Number(p?.total_pages ?? 0) > 0 && Number(p?.current_page ?? 0) >= Number(p?.total_pages ?? 0)));
+    setVideoEnded(watchedEnough);
+    setPdfLastPage(readEnough);
+    if (pdfSaveTimerRef.current) {
+      window.clearTimeout(pdfSaveTimerRef.current);
+      pdfSaveTimerRef.current = null;
+    }
+  }, [selectedLesson, selectedLessonProgress]);
 
   const completionEligible = useMemo(() => {
     if (!selectedLesson) return false;
-    if (selectedLesson.lesson_type === "video") return videoEnded;
-    return pdfLastPage;
-  }, [selectedLesson, videoEnded, pdfLastPage]);
+    if (selectedLessonProgress?.completed) return true;
+    if (selectedLesson.lesson_type === "video") {
+      const duration = durationRef.current || selectedLessonProgress?.duration_seconds || selectedLesson.duration_seconds || 0;
+      const maxWatched = Math.max(maxWatchRef.current, Number(selectedLessonProgress?.max_watched_seconds ?? 0));
+      return videoEnded || Number(selectedLessonProgress?.progress_percent ?? 0) >= 95 || (duration > 0 && maxWatched >= duration * 0.95);
+    }
+    return (
+      pdfLastPage ||
+      (Number(selectedLessonProgress?.total_pages ?? 0) > 0 &&
+        Number(selectedLessonProgress?.current_page ?? 0) >= Number(selectedLessonProgress?.total_pages ?? 0))
+    );
+  }, [selectedLesson, selectedLessonProgress, videoEnded, pdfLastPage]);
 
   useEffect(() => {
     if (!selectedLesson || selectedLesson.lesson_type !== "video") return;
     const id = window.setInterval(() => {
-      void saveProgress(lastPosRef.current, maxWatchRef.current);
+      void saveProgress(lastPosRef.current, maxWatchRef.current, { durationSeconds: durationRef.current });
     }, 12000);
     return () => clearInterval(id);
-  }, [selectedLesson?.id, selectedLesson?.lesson_type, saveProgress]);
+  }, [selectedLesson, saveProgress]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfSaveTimerRef.current) window.clearTimeout(pdfSaveTimerRef.current);
+    };
+  }, []);
+
+  const handlePdfPageChange = useCallback(
+    (currentPage: number, totalPages: number) => {
+      currentPageRef.current = currentPage;
+      totalPagesRef.current = totalPages;
+      if (totalPages > 0 && currentPage >= totalPages) setPdfLastPage(true);
+      if (pdfSaveTimerRef.current) window.clearTimeout(pdfSaveTimerRef.current);
+      const progressPercent = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : undefined;
+      pdfSaveTimerRef.current = window.setTimeout(() => {
+        void saveProgress(0, 0, { currentPage, totalPages, progressPercent });
+      }, 650);
+    },
+    [saveProgress]
+  );
 
   const selectLesson = (lessonId: string) => {
     setSelectedLessonId(lessonId);
@@ -352,26 +459,43 @@ export default function StudentCourseDetail() {
             completionEligible={completionEligible}
             initialVideoTimeSeconds={videoInitial.initialVideoTimeSeconds}
             initialMaxWatchedSeconds={videoInitial.initialMaxWatchedSeconds}
+            initialPdfPage={selectedLessonProgress?.current_page ?? 1}
             onStartFirst={continueWatching}
-            onToggleComplete={() => {
-              const done = Boolean(selectedLesson && progressMap.get(selectedLesson.id)?.completed);
-              void saveProgress(lastPosRef.current, maxWatchRef.current, done ? false : true);
-            }}
-            onVideoTick={(t, mx) => {
+            onToggleComplete={() => void markSelectedLessonComplete()}
+            onVideoTick={(t, mx, duration) => {
               lastPosRef.current = t;
               maxWatchRef.current = mx;
+              durationRef.current = duration;
             }}
-            onVideoPauseSave={(t, mx) => void saveProgress(t, mx)}
-            onVideoEnded={(t, mx) => {
+            onVideoPauseSave={(t, mx, duration) => {
+              durationRef.current = duration;
+              void saveProgress(t, mx, { durationSeconds: duration });
+            }}
+            onVideoEnded={(t, mx, duration) => {
+              durationRef.current = duration;
               setVideoEnded(true);
-              void saveProgress(t, mx);
+              void saveProgress(t, Math.max(mx, duration), { durationSeconds: duration, progressPercent: 100 });
             }}
+            onPdfPageChange={handlePdfPageChange}
             onPdfReachedLastPage={() => setPdfLastPage(true)}
           />
         </div>
 
-        <aside className="order-2 space-y-4 xl:order-none xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conteúdo do treinamento</p>
+        <aside className="surface-section order-2 space-y-3 rounded-[var(--radius-card)] p-3 sm:p-4 xl:order-none xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--text-secondary)]">
+                Conteúdo do treinamento
+              </p>
+              <p className="mt-0.5 text-[11px] text-[color:var(--text-tertiary)]">
+                {modules.length} {modules.length === 1 ? "módulo" : "módulos"} · {lessons.length} aulas
+              </p>
+            </div>
+            <span className="font-mono text-[10px] tabular-nums text-[color:var(--text-tertiary)]">
+              {overallPercent}%
+            </span>
+          </div>
+          <div className="divider-soft" aria-hidden />
           {modules.length === 0 ? (
             <EmptyState
               icon={Lock}
@@ -394,7 +518,7 @@ export default function StudentCourseDetail() {
                   defaultOpen={idx === 0}
                 >
                   {moduleLessons.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-border/80 bg-white/60 p-4 text-sm text-muted-foreground">
+                    <div className="rounded-[var(--radius-card)] border border-dashed border-[color:var(--border-soft)] bg-[var(--surface)] p-4 text-sm text-[color:var(--text-secondary)]">
                       Nenhuma aula neste módulo ainda.
                     </div>
                   ) : (

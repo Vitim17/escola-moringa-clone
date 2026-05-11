@@ -2,7 +2,6 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { IconBadge } from "./IconBadge";
 
 export interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
@@ -31,30 +30,38 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         role="status"
         aria-label={title}
         className={cn(
-          "premium-noise flex flex-col items-center justify-center rounded-2xl border border-border bg-card/55 px-6 py-10 text-center shadow-card backdrop-blur-md",
+          "surface-card flex flex-col items-center justify-center rounded-[var(--radius-card)] px-6 py-9 text-center sm:items-start sm:px-8 sm:text-left",
           className
         )}
         {...props}
       >
         {icon && (
-          <IconBadge icon={icon} size="lg" variant="purple" className="mb-4" />
+          <span className="icon-circle icon-circle--accent mb-4 sm:mb-3" aria-hidden>
+            {React.isValidElement(icon)
+              ? icon
+              : (() => {
+                  const IconCmp = icon as React.ElementType;
+                  return <IconCmp className="h-[18px] w-[18px]" strokeWidth={1.75} />;
+                })()}
+          </span>
         )}
-        <h3 className="font-heading text-lg font-semibold text-foreground mb-1">
+        <h3 className="mb-1 font-heading text-lg font-bold tracking-tight text-[color:var(--text-primary)]">
           {title}
         </h3>
         {description && (
-          <p className="text-sm text-muted-foreground max-w-sm mb-6">
+          <p className="mb-6 max-w-md text-sm leading-relaxed text-[color:var(--text-secondary)]">
             {description}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex w-full max-w-md flex-wrap items-center justify-center gap-3 sm:justify-start">
           {primaryAction &&
             (primaryAction.to ? (
-              <Button asChild size="default" className="min-h-[40px] min-w-[44px]">
+              <Button asChild variant="default" size="default" className="min-h-[40px] min-w-[44px]">
                 <Link to={primaryAction.to}>{primaryAction.label}</Link>
               </Button>
             ) : (
               <Button
+                variant="default"
                 size="default"
                 onClick={primaryAction.onClick}
                 className="min-h-[40px] min-w-[44px]"

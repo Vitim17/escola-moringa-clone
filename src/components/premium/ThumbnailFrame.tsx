@@ -13,7 +13,7 @@ export function ThumbnailFrame({ src, alt, ratioClassName = "aspect-video", clas
   const showImg = Boolean(src) && !broken;
 
   return (
-    <div className={cn("relative overflow-hidden rounded-t-2xl bg-slate-100", ratioClassName, className)}>
+    <div className={cn("relative overflow-hidden rounded-t-[calc(var(--radius-card)-1px)] bg-[linear-gradient(145deg,#eef4ff_0%,#f1f6ff_45%,#e8eef8_100%)]", ratioClassName, className)}>
       {showImg ? (
         <>
           <img
@@ -22,12 +22,14 @@ export function ThumbnailFrame({ src, alt, ratioClassName = "aspect-video", clas
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             onError={() => setBroken(true)}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-navy/35 via-transparent to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-brand-navy/40 via-brand-navy/5 to-transparent" />
         </>
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-brand-blue/12 via-brand-cyan/8 to-brand-purple/12 px-4 text-center">
-          <span className="text-xs font-semibold uppercase tracking-wide text-brand-blue/80">V.A Academy</span>
-          <span className="text-xs font-medium text-muted-foreground">{broken ? "Imagem indisponível" : "Sem thumbnail"}</span>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-4 text-center">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-navy/55">V.A Academy</span>
+          <span className="max-w-[12rem] text-xs font-medium leading-snug text-[color:var(--text-secondary)]">
+            {broken ? "Miniatura indisponível" : "Conteúdo corporativo — capa em definição"}
+          </span>
         </div>
       )}
     </div>

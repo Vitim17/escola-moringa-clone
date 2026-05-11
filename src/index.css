@@ -8,68 +8,86 @@
 
 @layer base {
   :root {
-    --brand-navy: #15144A;
-    --brand-blue: #1769E0;
-    --brand-cyan: #12BDF4;
-    --brand-purple: #7A21D8;
-    --brand-violet: #421B88;
-    --surface: #FFFFFF;
-    --surface-soft: #F8FAFF;
-    --text-main: #0B1020;
-    --text-muted: #64748B;
-    --border-soft: rgba(23, 105, 224, 0.14);
+    /* V.A Enterprise Interface — Premium Soft Tech (rev. 2) */
+    --brand-navy: #101447;
+    --brand-navy-deep: #0a0e36;
+    --brand-blue: #1b6fef;
+    --brand-cyan: #12bdf4;
+    --brand-purple: #6738e8;
+    --brand-violet: #2b1b68;
 
-    --background: 220 100% 99%;
-    --foreground: 226 49% 8%;
+    /* Hierarquia de superfícies em 3 níveis (canvas → seção → card) */
+    --canvas: #f3f6fb;
+    --canvas-alt: #eef2f8;
+    --canvas-soft: #eef4ff;
+    --surface: #fcfdfe;
+    --surface-soft: #f7f9fd;
+    --surface-tinted: #f1f6ff;
+    --surface-elevated: #ffffff;
 
-    --card: 0 0% 100%;
-    --card-foreground: 226 49% 8%;
+    --border-soft: rgba(35, 56, 118, 0.1);
+    --border-strong: rgba(35, 56, 118, 0.18);
+    --card-border: rgba(35, 56, 118, 0.1);
+    --divider: rgba(35, 56, 118, 0.08);
+
+    --text-primary: #0f172a;
+    --text-main: #0f172a;
+    --text-secondary: #475467;
+    --text-tertiary: #647386;
+    --text-muted: #475467;
+
+    --background: 215 36% 96%;
+    --foreground: 222 47% 11%;
+
+    --card: 210 33% 99%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 226 49% 8%;
 
-    --primary: 214 81% 48%;
-    --primary-foreground: 220 100% 99%;
+    --primary: 217 89% 52%;
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 222 100% 96%;
-    --secondary-foreground: 241 57% 18%;
+    --secondary: 224 55% 97%;
+    --secondary-foreground: 232 58% 18%;
 
-    --muted: 220 60% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 220 38% 96%;
+    --muted-foreground: 218 17% 45%;
 
-    --accent: 271 73% 49%;
-    --accent-foreground: 220 100% 99%;
+    --accent: 258 76% 57%;
+    --accent-foreground: 210 40% 98%;
 
     --destructive: 0 68% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 50% 89%;
-    --input: 220 50% 89%;
-    --ring: 195 91% 51%;
+    --border: 217 26% 88%;
+    --input: 217 26% 88%;
+    --ring: 195 85% 48%;
 
-    --radius: 0.9rem;
-    --radius-card: 1rem;
-    --radius-button: 0.8rem;
+    --radius: 0.75rem;
+    --radius-card: 0.875rem;
+    --radius-button: 0.65rem;
 
     --glass-light: 0 0% 100% / 0.78;
     --glass-dark: 220 100% 99% / 0.44;
-    --shadow-card: 0 12px 32px hsl(222 62% 35% / 0.1);
-    --shadow-card-hover: 0 20px 48px hsl(222 62% 35% / 0.16);
+    --shadow-card: 0 1px 0 rgba(35, 56, 118, 0.04), 0 12px 28px rgba(15, 23, 42, 0.045);
+    --shadow-card-hover: 0 1px 0 rgba(35, 56, 118, 0.05), 0 18px 40px rgba(30, 64, 175, 0.08);
+    --shadow-inner-soft: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
-    /* Sidebar */
-    --sidebar-background: 241 57% 18%;
-    --sidebar-foreground: 220 100% 99%;
-    --sidebar-primary: 195 91% 51%;
-    --sidebar-primary-foreground: 226 49% 8%;
-    --sidebar-accent: 241 45% 25%;
-    --sidebar-accent-foreground: 220 100% 99%;
-    --sidebar-border: 240 45% 30%;
-    --sidebar-ring: 195 91% 51%;
+    /* Sidebar — console enterprise */
+    --sidebar-background: 232 58% 11%;
+    --sidebar-foreground: 220 25% 96%;
+    --sidebar-primary: 217 89% 52%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 232 45% 16%;
+    --sidebar-accent-foreground: 220 25% 94%;
+    --sidebar-border: 232 35% 20%;
+    --sidebar-ring: 195 80% 48%;
 
-    --digital-blue: 214 81% 48%;
-    --digital-cyan: 195 91% 51%;
-    --digital-navy: 241 57% 18%;
-    --cta-purple: 271 73% 49%;
+    --digital-blue: 217 89% 52%;
+    --digital-cyan: 195 85% 48%;
+    --digital-navy: 232 58% 11%;
+    --cta-purple: 258 76% 57%;
     --earth: 215 16% 47%;
     --earth-light: 220 35% 82%;
     --cream: 220 100% 99%;
@@ -77,16 +95,18 @@
     --success: 214 81% 48%;
     --warning: 271 73% 49%;
 
-    --gradient-hero: linear-gradient(135deg, #15144A 0%, #1769E0 48%, #12BDF4 100%);
-    --gradient-card: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(248,250,255,0.78) 100%);
-    --gradient-accent: linear-gradient(135deg, #12BDF4 0%, #1769E0 50%, #7A21D8 100%);
-    --gradient-violet: linear-gradient(135deg, #15144A 0%, #421B88 48%, #7A21D8 100%);
+    --gradient-primary: linear-gradient(135deg, #101447 0%, #1b6fef 54%, #6738e8 100%);
+    --gradient-hero: var(--gradient-primary);
+    --gradient-card: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+    --gradient-accent: linear-gradient(135deg, #1b6fef 0%, #12bdf4 48%, #6738e8 100%);
+    --gradient-violet: linear-gradient(135deg, #080b1f 0%, #101447 45%, #2b1b68 100%);
+    --gradient-dark-premium: linear-gradient(135deg, #080b1f 0%, #101447 45%, #2b1b68 100%);
 
-    --shadow-sm: 0 4px 12px hsl(222 62% 35% / 0.08);
-    --shadow-md: 0 8px 20px hsl(222 62% 35% / 0.1);
-    --shadow-lg: 0 14px 34px hsl(222 62% 35% / 0.14);
-    --shadow-xl: 0 24px 54px hsl(222 62% 35% / 0.18);
-    --shadow-glow: 0 0 34px hsl(195 91% 51% / 0.26);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.08);
+    --shadow-xl: 0 22px 52px rgba(30, 64, 175, 0.1);
+    --shadow-glow: 0 0 28px rgba(27, 111, 239, 0.18);
 
     /* Espaçamento grid 8px */
     --space-1: 0.25rem;
@@ -130,7 +150,7 @@
     --digital-blue: 214 81% 48%;
     --digital-cyan: 195 91% 51%;
     --digital-navy: 241 57% 18%;
-    --gradient-hero: linear-gradient(135deg, #15144A 0%, #1769E0 48%, #12BDF4 100%);
+    --gradient-hero: var(--gradient-primary);
   }
 }
 
@@ -162,9 +182,12 @@
     font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
     font-size: 0.96rem;
     line-height: 1.55;
-    background-image: radial-gradient(circle at 0% 0%, rgba(18, 189, 244, 0.16) 0%, transparent 28%),
-      radial-gradient(circle at 100% 0%, rgba(122, 33, 216, 0.12) 0%, transparent 30%),
-      linear-gradient(180deg, #F8FAFF 0%, #EEF4FF 100%);
+    color: var(--text-primary);
+    background-color: var(--canvas);
+    background-image:
+      radial-gradient(circle at 0% -10%, rgba(27, 111, 239, 0.05), transparent 32%),
+      radial-gradient(circle at 100% 0%, rgba(103, 56, 232, 0.045), transparent 34%),
+      linear-gradient(180deg, var(--canvas-alt) 0%, var(--canvas) 38%);
   }
 
   @media (min-width: 640px) {
@@ -176,25 +199,25 @@
   /* Escala tipográfica: base menor no telefone, sobe com breakpoint */
   h1, .text-h1 {
     font-family: 'Sora', 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    line-height: 1.2;
-    font-size: clamp(1.625rem, 4.5vw + 0.75rem, 2.25rem);
+    line-height: 1.22;
+    font-size: clamp(1.5rem, 3.8vw + 0.7rem, 2.05rem);
   }
   @media (min-width: 640px) {
     h1, .text-h1 {
-      font-size: clamp(1.875rem, 3vw + 1rem, 2.75rem);
+      font-size: clamp(1.65rem, 2.4vw + 0.9rem, 2.35rem);
     }
   }
   h2, .text-h2 {
     font-family: 'Sora', 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    font-size: clamp(1.25rem, 2.5vw + 0.65rem, 1.75rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-size: clamp(1.2rem, 2.2vw + 0.6rem, 1.6rem);
   }
   @media (min-width: 640px) {
     h2, .text-h2 {
-      font-size: clamp(1.375rem, 2vw + 0.75rem, 2rem);
+      font-size: clamp(1.3rem, 1.6vw + 0.7rem, 1.85rem);
     }
   }
   h3, .text-h3 {
@@ -208,13 +231,13 @@
     }
   }
   .text-body { font-weight: 400; }
-  .text-small { font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+  .text-small { font-size: 0.875rem; color: var(--text-secondary); }
 }
 
 @layer components {
   /* Hierarquia tipográfica e marca */
   .landing-eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.2em] text-primary sm:text-xs;
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-primary sm:text-xs;
   }
   /* Sem cor aqui: evita conflitos em fundos com gradiente. */
   .landing-lead {
@@ -224,7 +247,7 @@
     @apply text-[0.9375rem] leading-relaxed sm:text-base;
   }
   .brand-accent-rule {
-    @apply h-0.5 w-10 rounded-full bg-gradient-to-r from-[#12BDF4] via-[#1769E0] to-[#7A21D8];
+    @apply h-0.5 w-10 rounded-full bg-gradient-to-r from-[#1b6fef] via-[#12bdf4] to-[#6738e8];
   }
   .brand-orbit-mark {
     background: radial-gradient(ellipse 120% 80% at 0% 50%, rgba(23,105,224,0.1), transparent 55%);
@@ -253,6 +276,10 @@
     background: var(--gradient-hero);
   }
 
+  .bg-gradient-primary {
+    background: var(--gradient-primary);
+  }
+
   .bg-gradient-card {
     background: var(--gradient-card);
   }
@@ -263,6 +290,10 @@
 
   .bg-gradient-violet {
     background: var(--gradient-violet);
+  }
+
+  .bg-gradient-dark-premium {
+    background: var(--gradient-dark-premium);
   }
 
   .shadow-glow {
@@ -280,24 +311,134 @@
   .surface-glass {
     background: linear-gradient(180deg, hsl(var(--glass-light)) 0%, hsl(var(--glass-dark)) 100%);
     backdrop-filter: blur(18px);
-    border: 1px solid rgba(23, 105, 224, 0.14);
+    border: 1px solid var(--card-border);
     box-shadow: var(--shadow-card);
   }
 
   .surface-panel {
-    background: rgba(255, 255, 255, 0.82);
-    border: 1px solid rgba(23, 105, 224, 0.14);
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--card-border);
     box-shadow: var(--shadow-card);
+  }
+
+  /* Hierarquia de superfícies (3 níveis) ----------------------------------- */
+  .surface-canvas {
+    background-color: var(--canvas);
+  }
+  .surface-section {
+    background-color: var(--canvas-alt);
+    border: 1px solid var(--border-soft);
+  }
+  .surface-card {
+    background-color: var(--surface);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow-card);
+  }
+  .surface-card-elevated {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow-card-hover);
+  }
+  .surface-inner {
+    background-color: var(--surface-soft);
+    border: 1px solid var(--divider);
+  }
+  .surface-tinted {
+    background-color: var(--surface-tinted);
+    border: 1px solid var(--divider);
+  }
+
+  /* Treatments de ícone variados — fora do padrão "tudo em badge" ------- */
+  .icon-line {
+    color: var(--brand-navy);
+    stroke-width: 1.75;
+  }
+  .icon-line-accent {
+    color: var(--brand-blue);
+    stroke-width: 1.75;
+  }
+  .icon-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    color: var(--brand-navy);
+  }
+  .icon-circle--accent {
+    background: rgba(27, 111, 239, 0.08);
+    border-color: rgba(27, 111, 239, 0.18);
+    color: var(--brand-blue);
+  }
+  .icon-circle--purple {
+    background: rgba(103, 56, 232, 0.08);
+    border-color: rgba(103, 56, 232, 0.2);
+    color: var(--brand-purple);
+  }
+  .icon-corner {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.65rem;
+    background: var(--surface-soft);
+    color: var(--brand-navy);
+    border: 1px solid var(--divider);
+  }
+  .icon-corner::after {
+    content: "";
+    position: absolute;
+    inset: auto -3px -3px auto;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 9999px;
+    background: var(--brand-blue);
+    opacity: 0.85;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+
+  /* Divisores enterprise ------------------------------------------------- */
+  .divider-strong {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+  }
+  .divider-soft {
+    height: 1px;
+    background: var(--divider);
+  }
+
+  /* Players e leitura — moldura premium em navy profundo ---------------- */
+  .surface-player {
+    background:
+      radial-gradient(circle at 8% 0%, rgba(27, 111, 239, 0.18), transparent 38%),
+      radial-gradient(circle at 100% 0%, rgba(103, 56, 232, 0.16), transparent 42%),
+      linear-gradient(180deg, #0d1438 0%, #0a0e36 55%, #070a26 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow:
+      0 24px 60px rgba(8, 11, 31, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .surface-player-deep {
+    background: linear-gradient(180deg, #0a0e36 0%, #060925 100%);
+  }
+  .surface-player-toolbar {
+    background: linear-gradient(180deg, rgba(10, 14, 54, 0.96) 0%, rgba(6, 9, 37, 0.94) 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .sidebar-glass {
     background:
-      radial-gradient(circle at 18% 8%, rgba(18, 189, 244, 0.18), transparent 34%),
-      radial-gradient(circle at 90% 18%, rgba(122, 33, 216, 0.18), transparent 38%),
-      linear-gradient(155deg, rgba(21, 20, 74, 0.92), rgba(66, 27, 136, 0.78));
-    backdrop-filter: blur(24px) saturate(1.2);
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 18px 0 46px rgba(11, 16, 32, 0.22), inset -1px 0 rgba(255, 255, 255, 0.06);
+      radial-gradient(circle at 14% 6%, rgba(27, 111, 239, 0.12), transparent 36%),
+      radial-gradient(circle at 92% 22%, rgba(103, 56, 232, 0.1), transparent 40%),
+      linear-gradient(168deg, rgba(8, 11, 31, 0.97) 0%, rgba(16, 20, 71, 0.94) 52%, rgba(22, 18, 58, 0.92) 100%);
+    backdrop-filter: blur(20px) saturate(1.08);
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 14px 0 40px rgba(8, 11, 31, 0.28), inset -1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .sidebar-glass::before {
@@ -305,8 +446,8 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(255,255,255,0.12), transparent 22%, transparent 78%, rgba(18,189,244,0.08));
-    opacity: 0.7;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), transparent 28%, transparent 72%, rgba(27, 111, 239, 0.05));
+    opacity: 0.55;
   }
 
   .auth-flip-scene {
@@ -366,11 +507,22 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.46;
-    background-image: linear-gradient(rgba(23,105,224,0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(23,105,224,0.055) 1px, transparent 1px);
-    background-size: 28px 28px;
-    mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+    opacity: 0.22;
+    background-image: linear-gradient(rgba(30, 64, 175, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 64, 175, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.35) 45%, transparent 88%);
+  }
+
+  .premium-noise--barely::before {
+    opacity: 0.1;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 70%);
+  }
+
+  .premium-noise--hero::before {
+    opacity: 0.16;
+    background-size: 30px 30px;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, transparent 55%);
   }
 
   .va-orb {

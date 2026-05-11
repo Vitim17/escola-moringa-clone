@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveMediaUrl } from "@/lib/storage";
+import {
+  completeLesson,
+  contentTypeForLesson,
+  learningQueryKeys,
+  updateLessonProgress,
+  type LessonProgressSummary,
+} from "@/services/learningProgress";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, BookOpenText, CheckCircle2, Circle, Loader2, PlayCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,6 +28,7 @@ interface LessonData {
   video_storage_path: string | null;
   material_url: string | null;
   material_storage_path: string | null;
+  material_type?: string | null;
   duration_seconds: number | null;
 }
 
@@ -27,19 +36,29 @@ export default function VideoPlayer() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [lesson, setLesson] = useState<LessonData | null>(null);
+  const [courseId, setCourseId] = useState<string | null>(null);
   const [resolvedVideoUrl, setResolvedVideoUrl] = useState<string | null>(null);
   const [resolvedMaterialUrl, setResolvedMaterialUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
   const [progressPercent, setProgressPercent] = useState(0);
   const [lastPositionSeconds, setLastPositionSeconds] = useState(0);
+  const [maxWatchedSeconds, setMaxWatchedSeconds] = useState(0);
+  const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState<number | null>(null);
+  const [totalPages, setTotalPages] = useState<number | null>(null);
   const [isCompleted, setIsCompleted] = useState(false);
   const [savingProgress, setSavingProgress] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
   const [pdfLastPage, setPdfLastPage] = useState(false);
   const lastPosRef = useRef(0);
   const maxWatchRef = useRef(0);
+  const durationRef = useRef(0);
+  const currentPageRef = useRef<number | null>(null);
+  const totalPagesRef = useRef<number | null>(null);
+  const pdfSaveTimerRef = useRef<number | null>(null);
 
   const canPlayVideo = useMemo(
     () => lesson?.lesson_type === "video" && Boolean(resolvedVideoUrl),
@@ -50,44 +69,75 @@ export default function VideoPlayer() {
     [lesson?.lesson_type, resolvedMaterialUrl]
   );
 
+  const mergeProgressRow = useCallback((row: LessonProgressSummary | null) => {
+    if (!row) return;
+    setProgressPercent(row.progress_percent ?? 0);
+    setLastPositionSeconds(Number(row.last_position_seconds ?? 0));
+    setMaxWatchedSeconds(Number(row.max_watched_seconds ?? 0));
+    setDurationSeconds(row.duration_seconds ?? null);
+    setCurrentPage(row.current_page ?? null);
+    setTotalPages(row.total_pages ?? null);
+    setIsCompleted(Boolean(row.completed));
+  }, []);
+
   const saveProgress = useCallback(
     async (
       positionSeconds: number,
       maxWatchedForPercent: number,
-      completionIntent?: boolean
+      extra?: {
+        durationSeconds?: number | null;
+        currentPage?: number | null;
+        totalPages?: number | null;
+        progressPercent?: number | null;
+      }
     ) => {
       if (!user || !lesson) return;
       setSavingProgress(true);
-      const duration = lesson.duration_seconds ?? 0;
-      const watched = Math.max(positionSeconds, maxWatchedForPercent);
-      const percent =
-        duration > 0
-          ? Math.min(100, Math.round((watched / duration) * 100))
-          : completionIntent === true
-            ? 100
-            : progressPercent;
-
-      let completed: boolean;
-      if (completionIntent === true) completed = true;
-      else if (completionIntent === false) completed = false;
-      else completed = isCompleted;
-
-      await supabase.from("lesson_progress").upsert(
-        {
-          user_id: user.id,
-          lesson_id: lesson.id,
-          last_position_seconds: Math.floor(positionSeconds),
-          progress_percent: completed ? 100 : percent,
-          completed,
-        },
-        { onConflict: "user_id,lesson_id" }
-      );
-      setProgressPercent(completed ? 100 : percent);
-      setIsCompleted(completed);
-      setSavingProgress(false);
+      try {
+        const row = await updateLessonProgress({
+          userId: user.id,
+          courseId,
+          moduleId: lesson.module_id,
+          lessonId: lesson.id,
+          contentType: contentTypeForLesson(lesson),
+          lastPositionSeconds: Math.floor(positionSeconds),
+          maxWatchedSeconds: Math.floor(maxWatchedForPercent),
+          durationSeconds: extra?.durationSeconds ?? (durationRef.current || lesson.duration_seconds),
+          currentPage: extra?.currentPage ?? currentPageRef.current,
+          totalPages: extra?.totalPages ?? totalPagesRef.current,
+          progressPercent: extra?.progressPercent ?? undefined,
+        });
+        mergeProgressRow(row);
+      } finally {
+        setSavingProgress(false);
+      }
     },
-    [user, lesson, progressPercent, isCompleted]
+    [courseId, lesson, mergeProgressRow, user]
   );
+
+  const markLessonComplete = useCallback(async () => {
+    if (!user || !lesson || isCompleted) return;
+    setSavingProgress(true);
+    try {
+      const row = await completeLesson({
+        userId: user.id,
+        courseId,
+        moduleId: lesson.module_id,
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        contentType: contentTypeForLesson(lesson),
+        lastPositionSeconds: Math.floor(lastPosRef.current),
+        maxWatchedSeconds: Math.floor(maxWatchRef.current),
+        durationSeconds: durationRef.current || lesson.duration_seconds,
+        currentPage: currentPageRef.current,
+        totalPages: totalPagesRef.current,
+      });
+      mergeProgressRow(row);
+      await queryClient.invalidateQueries({ queryKey: learningQueryKeys.all });
+    } finally {
+      setSavingProgress(false);
+    }
+  }, [courseId, isCompleted, lesson, mergeProgressRow, queryClient, user]);
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/login");
@@ -112,6 +162,7 @@ export default function VideoPlayer() {
           setLoading(false);
           return;
         }
+        setCourseId(courseId);
 
         const videoResolved =
           row.lesson_type === "video"
@@ -128,16 +179,30 @@ export default function VideoPlayer() {
 
         const { data: pData } = await supabase
           .from("lesson_progress")
-          .select("last_position_seconds, progress_percent, completed")
+          .select("last_position_seconds, max_watched_seconds, duration_seconds, current_page, total_pages, progress_percent, completed")
           .eq("user_id", user.id)
           .eq("lesson_id", row.id)
           .maybeSingle();
 
-        setLastPositionSeconds(pData?.last_position_seconds ?? 0);
+        const storedLastPosition = Number(pData?.last_position_seconds ?? 0);
+        const storedMaxWatched = Number(pData?.max_watched_seconds ?? 0);
+        const storedDuration = Number(pData?.duration_seconds ?? row.duration_seconds ?? 0);
+        const storedCurrentPage = pData?.current_page ?? null;
+        const storedTotalPages = pData?.total_pages ?? null;
+        setLastPositionSeconds(storedLastPosition);
+        setMaxWatchedSeconds(storedMaxWatched);
+        setDurationSeconds(storedDuration || null);
+        setCurrentPage(storedCurrentPage);
+        setTotalPages(storedTotalPages);
         setProgressPercent(pData?.progress_percent ?? 0);
         setIsCompleted(pData?.completed ?? false);
-        setVideoEnded(false);
-        setPdfLastPage(false);
+        lastPosRef.current = storedLastPosition;
+        maxWatchRef.current = storedMaxWatched;
+        durationRef.current = storedDuration;
+        currentPageRef.current = storedCurrentPage;
+        totalPagesRef.current = storedTotalPages;
+        setVideoEnded(Boolean(pData?.completed) || (storedDuration > 0 && storedMaxWatched >= storedDuration * 0.95) || Number(pData?.progress_percent ?? 0) >= 95);
+        setPdfLastPage(Boolean(pData?.completed) || (Number(storedTotalPages ?? 0) > 0 && Number(storedCurrentPage ?? 0) >= Number(storedTotalPages ?? 0)));
       } finally {
         setLoading(false);
       }
@@ -149,27 +214,54 @@ export default function VideoPlayer() {
     if (!lesson || lesson.lesson_type !== "video") {
       return { t: 0, max: 0 };
     }
-    const dur = lesson.duration_seconds ?? 0;
+    const dur = durationSeconds ?? lesson.duration_seconds ?? 0;
     const lp = lastPositionSeconds;
     const pp = progressPercent;
-    const max = dur > 0 ? Math.min(dur, Math.max(lp, (pp / 100) * dur)) : lp;
+    const max = dur > 0 ? Math.min(dur, Math.max(lp, maxWatchedSeconds, (pp / 100) * dur)) : Math.max(lp, maxWatchedSeconds);
     const t = dur > 0 ? Math.min(lp, max) : lp;
     return { t, max };
-  }, [lesson, lastPositionSeconds, progressPercent]);
+  }, [lesson, lastPositionSeconds, maxWatchedSeconds, durationSeconds, progressPercent]);
 
   useEffect(() => {
     if (!lesson || lesson.lesson_type !== "video") return;
     const id = window.setInterval(() => {
-      void saveProgress(lastPosRef.current, maxWatchRef.current);
+      void saveProgress(lastPosRef.current, maxWatchRef.current, { durationSeconds: durationRef.current });
     }, 12000);
     return () => clearInterval(id);
-  }, [lesson?.id, lesson?.lesson_type, saveProgress]);
+  }, [lesson, saveProgress]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfSaveTimerRef.current) window.clearTimeout(pdfSaveTimerRef.current);
+    };
+  }, []);
+
+  const handlePdfPageChange = useCallback(
+    (page: number, pages: number) => {
+      currentPageRef.current = page;
+      totalPagesRef.current = pages;
+      setCurrentPage(page);
+      setTotalPages(pages);
+      if (pages > 0 && page >= pages) setPdfLastPage(true);
+      if (pdfSaveTimerRef.current) window.clearTimeout(pdfSaveTimerRef.current);
+      const nextPercent = pages > 0 ? Math.round((page / pages) * 100) : undefined;
+      pdfSaveTimerRef.current = window.setTimeout(() => {
+        void saveProgress(0, 0, { currentPage: page, totalPages: pages, progressPercent: nextPercent });
+      }, 650);
+    },
+    [saveProgress]
+  );
 
   const completionEligible = useMemo(() => {
     if (!lesson) return false;
-    if (lesson.lesson_type === "video") return videoEnded;
-    return pdfLastPage;
-  }, [lesson, videoEnded, pdfLastPage]);
+    if (isCompleted) return true;
+    if (lesson.lesson_type === "video") {
+      const duration = durationRef.current || durationSeconds || lesson.duration_seconds || 0;
+      const maxWatched = Math.max(maxWatchRef.current, maxWatchedSeconds);
+      return videoEnded || progressPercent >= 95 || (duration > 0 && maxWatched >= duration * 0.95);
+    }
+    return pdfLastPage || (Number(totalPages ?? 0) > 0 && Number(currentPage ?? 0) >= Number(totalPages ?? 0));
+  }, [lesson, isCompleted, videoEnded, progressPercent, maxWatchedSeconds, durationSeconds, pdfLastPage, currentPage, totalPages]);
 
   const completeDisabled = savingProgress || (!isCompleted && !completionEligible);
 
@@ -205,7 +297,7 @@ export default function VideoPlayer() {
         <Button
           variant={isCompleted ? "default" : "outline"}
           className={cn(completeDisabled && "cursor-not-allowed opacity-45")}
-          onClick={() => void saveProgress(lastPosRef.current, maxWatchRef.current, isCompleted ? false : true)}
+          onClick={() => void markLessonComplete()}
           disabled={completeDisabled}
         >
           {savingProgress ? (
@@ -247,14 +339,22 @@ export default function VideoPlayer() {
             src={resolvedVideoUrl!}
             initialTimeSeconds={videoInitial.t}
             initialMaxWatchedSeconds={videoInitial.max}
-            onTick={(t, mx) => {
+            onTick={(t, mx, duration) => {
               lastPosRef.current = t;
               maxWatchRef.current = mx;
+              durationRef.current = duration;
+              setDurationSeconds(duration || null);
             }}
-            onPause={(t, mx) => void saveProgress(t, mx)}
-            onEnded={(t, mx) => {
+            onPause={(t, mx, duration) => {
+              durationRef.current = duration;
+              setDurationSeconds(duration || null);
+              void saveProgress(t, mx, { durationSeconds: duration });
+            }}
+            onEnded={(t, mx, duration) => {
+              durationRef.current = duration;
+              setDurationSeconds(duration || null);
               setVideoEnded(true);
-              void saveProgress(t, mx);
+              void saveProgress(t, Math.max(mx, duration), { durationSeconds: duration, progressPercent: 100 });
             }}
           />
         </div>
@@ -264,6 +364,8 @@ export default function VideoPlayer() {
             lessonKey={lesson.id}
             url={resolvedMaterialUrl!}
             title={lesson.title}
+            initialPage={currentPage ?? 1}
+            onPageChange={handlePdfPageChange}
             onReachedLastPage={() => setPdfLastPage(true)}
           />
           <div className="rounded-xl border border-dashed border-muted-foreground/25 bg-muted/30 px-4 py-3 text-center text-xs text-muted-foreground">

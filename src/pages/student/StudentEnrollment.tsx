@@ -190,20 +190,34 @@ export default function StudentEnrollment() {
   const roleLabel: Record<string, string> = { student: "Colaborador", admin: "Administrador", tutor: "Tutor" };
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto w-full premium-noise">
-      <div className="flex items-center gap-4 rounded-2xl border border-brand-blue/10 bg-white/80 p-5 shadow-card backdrop-blur-md">
-        <IconBadge icon={IdCard} variant="gradient" size="lg" interactive />
-        <div>
-          <h2 className="font-heading text-xl font-bold text-foreground mb-1">Conta Corporativa</h2>
-          <p className="text-sm text-muted-foreground">
-            Dados do colaborador, perfil de acesso e progresso em treinamentos corporativos.
-          </p>
+    <div className="mx-auto w-full max-w-5xl space-y-6 md:space-y-7">
+      <header className="surface-section flex flex-col gap-4 rounded-[var(--radius-card)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-start gap-4">
+          <span className="icon-circle icon-circle--accent shrink-0" aria-hidden>
+            <IdCard className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[color:var(--text-secondary)]">
+              Conta corporativa
+            </p>
+            <h2 className="mt-1 font-heading text-xl font-bold tracking-tight text-[color:var(--text-primary)]">
+              Identidade & acesso enterprise
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-[color:var(--text-secondary)]">
+              Dados do colaborador, perfil de acesso e progresso em treinamentos alinhados ao portal V.A.
+            </p>
+          </div>
         </div>
-      </div>
+        <div className="text-xs font-medium uppercase tracking-[0.14em] text-[color:var(--text-tertiary)] sm:text-right">
+          V.A Serviços Digitais
+        </div>
+      </header>
 
+      <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+        <div className="space-y-5 lg:col-span-7">
       {/* ===== CARD PRINCIPAL ===== */}
-      <Card>
-        <CardContent className="p-6">
+      <Card className="border-[color:var(--card-border)] shadow-card">
+        <CardContent className="p-5 sm:p-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <Avatar className="h-20 w-20 border-4 border-primary/20">
               <AvatarImage src={avatarUrl ?? undefined} />
@@ -226,33 +240,51 @@ export default function StudentEnrollment() {
         </CardContent>
       </Card>
 
+        </div>
+
+        <div className="space-y-5 lg:col-span-5">
       {/* ===== ESTATÍSTICAS ===== */}
-      <div className="grid grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-4 text-center">
-            <IconBadge icon={MonitorPlay} variant="cyan" size="md" className="mx-auto mb-2" />
-            <p className="text-2xl font-bold text-foreground">{videosWatched}<span className="text-sm font-normal text-muted-foreground">/{totalVideos}</span></p>
-            <p className="text-xs text-muted-foreground">Vídeos concluídos</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <IconBadge icon={BookOpenCheck} variant="purple" size="md" className="mx-auto mb-2" />
-            <p className="text-2xl font-bold text-foreground">{ebooksRead}<span className="text-sm font-normal text-muted-foreground">/{totalEbooks}</span></p>
-            <p className="text-xs text-muted-foreground">Materiais lidos</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <IconBadge icon={Gauge} variant="gradient" size="md" className="mx-auto mb-2" />
-            <p className="text-2xl font-bold text-primary">{progressPercent}%</p>
-            <p className="text-xs text-muted-foreground">Progresso geral</p>
-          </CardContent>
-        </Card>
+      <Card className="border-[color:var(--card-border)] bg-brand-tinted/35 shadow-card">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base font-semibold text-[color:var(--text-main)]">Resumo de consumo</CardTitle>
+          <CardDescription className="text-[color:var(--text-secondary)]">Indicadores do catálogo complementar (vídeos e materiais).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-0">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--card-border)]/80 bg-white/90 px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-secondary)]">
+                <MonitorPlay className="h-4 w-4 text-brand-navy" />
+                Vídeos
+              </div>
+              <p className="text-lg font-bold tabular-nums text-[color:var(--text-main)]">
+                {videosWatched}<span className="text-xs font-normal text-[color:var(--text-tertiary)]">/{totalVideos}</span>
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--card-border)]/80 bg-white/90 px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-secondary)]">
+                <BookOpenCheck className="h-4 w-4 text-brand-navy" />
+                Materiais
+              </div>
+              <p className="text-lg font-bold tabular-nums text-[color:var(--text-main)]">
+                {ebooksRead}<span className="text-xs font-normal text-[color:var(--text-tertiary)]">/{totalEbooks}</span>
+              </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--card-border)] bg-white px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--text-secondary)]">
+                <Gauge className="h-4 w-4 text-brand-blue" />
+                Progresso
+              </div>
+              <p className="text-lg font-bold tabular-nums text-brand-navy">{progressPercent}%</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+        </div>
       </div>
 
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
       {/* ===== EDITAR PERFIL ===== */}
-      <Card>
+      <Card className="border-[color:var(--card-border)] shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <IconBadge icon={ClipboardPenLine} variant="blue" size="sm" />
@@ -287,8 +319,8 @@ export default function StudentEnrollment() {
             />
             <p className="text-xs text-muted-foreground">{bio.length}/500</p>
           </div>
-          <div className="flex justify-end">
-            <Button onClick={handleSave} disabled={saving || !hasChanges} className="gap-2 min-h-[40px]">
+          <div className="flex justify-end border-t border-[color:var(--card-border)]/70 pt-4">
+            <Button onClick={handleSave} disabled={saving || !hasChanges} variant="default" className="gap-2 min-h-[40px]">
               {saveState === "saving" && <Loader2 className="h-4 w-4 animate-spin" />}
               {saveState === "saved" && <Check className="h-4 w-4" />}
               {saveState === "idle" && <Save className="h-4 w-4" />}
@@ -299,7 +331,7 @@ export default function StudentEnrollment() {
       </Card>
 
       {/* ===== PAPEL NA COMUNIDADE ===== */}
-      <Card>
+      <Card className="border-[color:var(--card-border)] bg-brand-tinted/25 shadow-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <GraduationCap className="h-5 w-5" />
@@ -371,6 +403,7 @@ export default function StudentEnrollment() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

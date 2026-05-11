@@ -378,40 +378,81 @@ export type Database = {
       lesson_progress: {
         Row: {
           completed: boolean
+          completed_at: string | null
+          content_type: string
+          course_id: string | null
           created_at: string
+          current_page: number | null
+          duration_seconds: number | null
           id: string
           last_position_seconds: number
           lesson_id: string
+          max_watched_seconds: number | null
+          module_id: string | null
           progress_percent: number
+          started_at: string
+          total_pages: number | null
           updated_at: string
           user_id: string
         }
         Insert: {
           completed?: boolean
+          completed_at?: string | null
+          content_type?: string
+          course_id?: string | null
           created_at?: string
+          current_page?: number | null
+          duration_seconds?: number | null
           id?: string
           last_position_seconds?: number
           lesson_id: string
+          max_watched_seconds?: number | null
+          module_id?: string | null
           progress_percent?: number
+          started_at?: string
+          total_pages?: number | null
           updated_at?: string
           user_id: string
         }
         Update: {
           completed?: boolean
+          completed_at?: string | null
+          content_type?: string
+          course_id?: string | null
           created_at?: string
+          current_page?: number | null
+          duration_seconds?: number | null
           id?: string
           last_position_seconds?: number
           lesson_id?: string
+          max_watched_seconds?: number | null
+          module_id?: string | null
           progress_percent?: number
+          started_at?: string
+          total_pages?: number | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "lesson_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "lesson_progress_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
             referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_progress_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
             referencedColumns: ["id"]
           },
         ]
@@ -758,6 +799,81 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_achievements: {
+        Row: {
+          achievement_key: string
+          id: string
+          metadata: Json
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          achievement_key: string
+          id?: string
+          metadata?: Json
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          achievement_key?: string
+          id?: string
+          metadata?: Json
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_activity: {
+        Row: {
+          activity_type: string
+          course_id: string | null
+          created_at: string
+          description: string
+          event_key: string | null
+          id: string
+          lesson_id: string | null
+          metadata: Json
+          user_id: string
+        }
+        Insert: {
+          activity_type: string
+          course_id?: string | null
+          created_at?: string
+          description: string
+          event_key?: string | null
+          id?: string
+          lesson_id?: string | null
+          metadata?: Json
+          user_id: string
+        }
+        Update: {
+          activity_type?: string
+          course_id?: string | null
+          created_at?: string
+          description?: string
+          event_key?: string | null
+          id?: string
+          lesson_id?: string | null
+          metadata?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_activity_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_activity_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
             referencedColumns: ["id"]
           },
         ]

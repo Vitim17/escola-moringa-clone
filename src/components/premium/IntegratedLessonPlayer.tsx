@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Loader2, PlayCircle } from "lucide-react";
+import { CheckCircle2, Compass, Loader2, PlayCircle, Sparkles } from "lucide-react";
 import { VaPremiumPdfViewer, VaPremiumVideoPlayer } from "@/components/learning";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +24,13 @@ export interface IntegratedLessonPlayerProps {
   completionEligible: boolean;
   initialVideoTimeSeconds?: number;
   initialMaxWatchedSeconds?: number;
+  initialPdfPage?: number;
   onStartFirst: () => void;
   onToggleComplete: () => void;
-  onVideoTick: (currentTime: number, maxWatchedTime: number) => void;
-  onVideoPauseSave: (currentTime: number, maxWatchedTime: number) => void;
-  onVideoEnded: (currentTime: number, maxWatchedTime: number) => void;
+  onVideoTick: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
+  onVideoPauseSave: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
+  onVideoEnded: (currentTime: number, maxWatchedTime: number, durationSeconds: number) => void;
+  onPdfPageChange: (currentPage: number, totalPages: number) => void;
   onPdfReachedLastPage: () => void;
 }
 
@@ -46,26 +48,58 @@ function useLessonConsumptionLayout() {
 
 function EmptyPlayerPanel({ onStart, disabled }: { onStart: () => void; disabled?: boolean }) {
   return (
-    <div className="flex min-h-[280px] flex-col items-center justify-center gap-6 rounded-3xl border border-brand-blue/25 bg-gradient-to-br from-slate-950 via-slate-900 to-[#0f172a] px-8 py-12 text-center shadow-2xl shadow-brand-blue/15 ring-1 ring-white/10">
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-        <PlayCircle className="h-12 w-12 text-brand-cyan/90" aria-hidden />
+    <div className="surface-player relative overflow-hidden rounded-[var(--radius-card)] px-6 py-10 sm:px-10 sm:py-14">
+      {/* Trilhos sutis — referência à identidade sem virar "tech genérico" */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.5) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+          maskImage: "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+        }}
+        aria-hidden
+      />
+      <div className="relative grid gap-6 sm:gap-8 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="space-y-3">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/75 backdrop-blur-sm">
+            <Sparkles className="h-3 w-3" strokeWidth={2} />
+            Área de aprendizado
+          </span>
+          <h3 className="font-heading text-2xl font-bold leading-tight text-white sm:text-[1.75rem]">
+            Selecione uma aula para começar
+          </h3>
+          <p className="max-w-md text-sm leading-relaxed text-white/65">
+            O conteúdo abre aqui mesmo, sem mudar de página. No desktop a lista fica ao lado; no celular, logo abaixo.
+          </p>
+
+          {/* Mini lista de ações — não centralizar tudo */}
+          <ul className="mt-3 grid max-w-md gap-2 text-[12px] text-white/70 sm:grid-cols-2">
+            <li className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-2">
+              <Compass className="h-3.5 w-3.5 text-[color:var(--brand-cyan)]" strokeWidth={1.75} aria-hidden />
+              Lista de módulos à direita
+            </li>
+            <li className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-2">
+              <PlayCircle className="h-3.5 w-3.5 text-[color:var(--brand-cyan)]" strokeWidth={1.75} aria-hidden />
+              Vídeo + PDF integrados
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Button
+            type="button"
+            variant="hero"
+            onClick={onStart}
+            disabled={disabled}
+            className="min-h-[44px] w-full md:w-auto"
+          >
+            <PlayCircle className="mr-2 h-4 w-4" />
+            Iniciar primeira aula
+          </Button>
+          <span className="text-[11px] text-white/45">Sua próxima retomada ficará salva.</span>
+        </div>
       </div>
-      <div className="space-y-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Área de aprendizado</p>
-        <h3 className="font-heading text-xl font-semibold text-white md:text-2xl">Selecione uma aula para começar</h3>
-        <p className="max-w-sm text-sm text-slate-400">
-          Escolha uma aula na lista deste treinamento (ao lado no desktop, abaixo no celular). O conteúdo abre aqui, sem mudar de página.
-        </p>
-      </div>
-      <Button
-        type="button"
-        onClick={onStart}
-        disabled={disabled}
-        className="w-full max-w-sm bg-gradient-to-r from-brand-blue to-purple-600 text-white shadow-lg shadow-brand-blue/30 transition-all hover:-translate-y-0.5 disabled:opacity-45 sm:w-auto"
-      >
-        <PlayCircle className="mr-2 h-4 w-4" />
-        Iniciar primeira aula
-      </Button>
     </div>
   );
 }
@@ -79,11 +113,13 @@ export function IntegratedLessonPlayer({
   completionEligible,
   initialVideoTimeSeconds = 0,
   initialMaxWatchedSeconds = 0,
+  initialPdfPage = 1,
   onStartFirst,
   onToggleComplete,
   onVideoTick,
   onVideoPauseSave,
   onVideoEnded,
+  onPdfPageChange,
   onPdfReachedLastPage,
 }: IntegratedLessonPlayerProps) {
   const consumptionMobile = useLessonConsumptionLayout();
@@ -115,8 +151,8 @@ export function IntegratedLessonPlayer({
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
-            "overflow-hidden border border-brand-blue/30 bg-gradient-to-br from-slate-950 via-slate-900 to-[#0c1222] shadow-2xl shadow-slate-950/50 ring-1 ring-brand-blue/20",
-            consumptionMobile ? "rounded-none border-x-0 sm:rounded-3xl sm:border-x" : "rounded-3xl"
+            "surface-player overflow-hidden",
+            consumptionMobile ? "rounded-none border-x-0 sm:rounded-[var(--radius-card)] sm:border-x" : "rounded-[var(--radius-card)]"
           )}
         >
           <div className="space-y-4 p-4 text-slate-100 sm:p-5 md:p-6">
@@ -127,26 +163,33 @@ export function IntegratedLessonPlayer({
               )}
             >
               <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
-                    {lesson.lesson_type === "video" ? "Vídeo" : "Material"}
-                  </p>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-white/55">
+                  <span className="font-semibold text-white/80">
+                    {lesson.lesson_type === "video" ? "Vídeo" : "Material PDF"}
+                  </span>
+                  <span className="text-white/30">·</span>
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                      "rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide",
                       lesson.lesson_type === "video"
-                        ? "border-brand-cyan/35 bg-brand-cyan/10 text-brand-cyan"
-                        : "border-purple-400/35 bg-purple-500/10 text-purple-200"
+                        ? "border-[color:var(--brand-cyan)]/35 bg-[color:var(--brand-cyan)]/10 text-[color:var(--brand-cyan)]"
+                        : "border-[color:var(--brand-purple)]/40 bg-[color:var(--brand-purple)]/12 text-[#c8b9ff]"
                     )}
                   >
-                    {lesson.lesson_type === "video" ? "HD protegido" : "PDF"}
+                    {lesson.lesson_type === "video" ? "HD protegido" : "Leitura protegida"}
                   </span>
                 </div>
-                <h3 className="font-heading text-lg font-semibold leading-snug text-white md:text-xl">{lesson.title}</h3>
-                <p className="text-xs text-slate-400">
-                  Progresso nesta aula: <span className="font-medium text-brand-cyan/90">{progressPercent}%</span>
+                <h3 className="font-heading text-lg font-bold leading-snug text-white md:text-[1.35rem]">
+                  {lesson.title}
+                </h3>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-white/55">
+                  <span>
+                    Progresso nesta aula:{" "}
+                    <span className="font-semibold text-white/85 tabular-nums">{progressPercent}%</span>
+                  </span>
                   {isCompleted ? (
-                    <span className="ml-2 rounded-md bg-brand-cyan/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-cyan">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-200">
+                      <CheckCircle2 className="h-3 w-3" strokeWidth={2.25} />
                       Concluída
                     </span>
                   ) : null}
@@ -161,9 +204,9 @@ export function IntegratedLessonPlayer({
                     className={cn(
                       "w-full md:w-auto",
                       isCompleted
-                        ? "border-0 bg-brand-cyan/90 text-slate-950 hover:bg-brand-cyan"
-                        : "border-white/25 bg-white/5 text-white hover:bg-white/10",
-                      completeDisabled && "cursor-not-allowed opacity-45 hover:bg-white/5"
+                        ? "border-emerald-400/40 bg-emerald-500/85 text-slate-950 hover:bg-emerald-500"
+                        : "border-white/20 bg-white/[0.05] text-white hover:bg-white/10",
+                      completeDisabled && "cursor-not-allowed opacity-45 hover:bg-white/[0.05]"
                     )}
                     onClick={onToggleComplete}
                     disabled={completeDisabled}
@@ -172,7 +215,9 @@ export function IntegratedLessonPlayer({
                     {isCompleted ? "Concluída" : "Marcar concluída"}
                   </Button>
                   {completeBlocked ? (
-                    <p className="text-center text-[11px] leading-snug text-slate-500 md:max-w-[220px] md:text-right">{hint}</p>
+                    <p className="text-center text-[11px] leading-snug text-white/45 md:max-w-[220px] md:text-right">
+                      {hint}
+                    </p>
                   ) : null}
                 </div>
               ) : null}
@@ -194,10 +239,12 @@ export function IntegratedLessonPlayer({
                   lessonKey={lesson.id}
                   url={lesson.material_url}
                   title={lesson.title}
+                  initialPage={initialPdfPage}
+                  onPageChange={onPdfPageChange}
                   onReachedLastPage={onPdfReachedLastPage}
                 />
               ) : (
-                <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-slate-300">
+                <div className="rounded-[var(--radius-card)] border border-white/10 bg-white/[0.04] p-6 text-center text-sm text-white/65">
                   Conteúdo indisponível para esta aula. Verifique com o administrador.
                 </div>
               )}
@@ -211,9 +258,9 @@ export function IntegratedLessonPlayer({
                   className={cn(
                     "min-h-[48px] w-full sm:max-w-md",
                     isCompleted
-                      ? "border-0 bg-brand-cyan/90 text-slate-950 hover:bg-brand-cyan"
-                      : "border-white/25 bg-white/5 text-white hover:bg-white/10",
-                    completeDisabled && "cursor-not-allowed opacity-45 hover:bg-white/5"
+                      ? "border-emerald-400/40 bg-emerald-500/85 text-slate-950 hover:bg-emerald-500"
+                      : "border-white/20 bg-white/[0.05] text-white hover:bg-white/10",
+                    completeDisabled && "cursor-not-allowed opacity-45 hover:bg-white/[0.05]"
                   )}
                   onClick={onToggleComplete}
                   disabled={completeDisabled}
@@ -222,7 +269,7 @@ export function IntegratedLessonPlayer({
                   {isCompleted ? "Concluída" : "Marcar concluída"}
                 </Button>
                 {completeBlocked ? (
-                  <p className="text-center text-[11px] leading-snug text-slate-500">{hint}</p>
+                  <p className="text-center text-[11px] leading-snug text-white/45">{hint}</p>
                 ) : null}
               </div>
             ) : null}

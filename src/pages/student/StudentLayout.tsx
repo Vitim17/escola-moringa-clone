@@ -202,7 +202,7 @@ export default function StudentLayout() {
   const userInitials = userName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-background flex premium-noise">
+    <div className="min-h-screen bg-background flex premium-noise premium-noise--barely">
       {/* Sidebar - oculta na Comunidade para evitar duas sidebars */}
       {!isCommunityPage && (
       <aside
@@ -215,7 +215,7 @@ export default function StudentLayout() {
         <div className="relative z-10 flex h-full w-full flex-col">
           {/* Logo + botão retrair */}
           <div
-            className={`flex items-center gap-2 border-b border-white/10 ${collapsedDesktop ? "flex-col p-3 lg:flex-col" : "p-4 justify-between"}`}
+            className={`flex items-center gap-2 border-b border-white/[0.08] ${collapsedDesktop ? "flex-col p-3 lg:flex-col" : "p-4 justify-between"}`}
           >
             <Link
               to="/escola"
@@ -267,14 +267,14 @@ export default function StudentLayout() {
                   onClick={() => setSidebarOpen(false)}
                   aria-current={isActive ? "page" : undefined}
                   title={collapsedDesktop ? item.label : undefined}
-                  className={`group relative flex items-center rounded-2xl text-sm font-semibold transition-all duration-300 focus-ring ${
+                  className={`group relative flex items-center rounded-xl text-sm font-semibold transition-all duration-200 focus-ring ${
                     collapsedDesktop
                       ? "h-12 min-h-[44px] w-full min-w-0 justify-center lg:justify-center"
                       : "min-h-[48px] gap-3 px-3 py-3 max-lg:py-3"
                   } ${
                     isActive
-                      ? "bg-gradient-accent text-white shadow-lg shadow-cyan-500/20 ring-1 ring-white/18"
-                      : "text-white/72 hover:bg-white/10 hover:text-white"
+                      ? "bg-gradient-primary text-white shadow-md shadow-black/25 ring-1 ring-white/12"
+                      : "text-white/70 hover:bg-white/[0.07] hover:text-white"
                   }`}
                 >
                   <IconBadge
@@ -297,7 +297,7 @@ export default function StudentLayout() {
             {/* Admin Link (if admin) */}
             {isAdmin && (
               <>
-                <div className="my-4 border-t border-white/10" />
+                <div className="my-4 border-t border-white/[0.08]" />
                 {!collapsedDesktop && (
                   <p className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-white/50">Administração</p>
                 )}
@@ -305,7 +305,7 @@ export default function StudentLayout() {
                   to="/admin"
                   onClick={() => setSidebarOpen(false)}
                   title={collapsedDesktop ? "Painel Admin" : undefined}
-                  className={`flex items-center rounded-2xl text-sm font-semibold text-white/72 transition-all duration-300 hover:bg-white/10 hover:text-white focus-ring ${
+                  className={`flex items-center rounded-xl text-sm font-semibold text-white/72 transition-all duration-200 hover:bg-white/[0.07] hover:text-white focus-ring ${
                     collapsedDesktop
                       ? "h-12 min-h-[44px] w-full min-w-0 justify-center"
                       : "min-h-[48px] gap-3 px-3 py-3"
@@ -320,21 +320,21 @@ export default function StudentLayout() {
 
           {/* Quick Stats - escondido quando retraído */}
           {!collapsedDesktop && (
-            <div className="mx-4 mb-4 rounded-2xl border border-white/12 bg-white/10 px-4 py-3 shadow-lg shadow-black/10 backdrop-blur-xl max-lg:border-white/18">
+            <div className="mx-4 mb-4 rounded-xl border border-white/[0.1] bg-white/[0.06] px-4 py-3 shadow-inner shadow-black/20 backdrop-blur-md max-lg:border-white/12">
               <div className="grid grid-cols-2 gap-3">
                 <div className="text-center">
-                  <div className="text-lg font-bold text-brand-cyan">
+                  <div className="text-lg font-bold text-white/95">
                     {userStats.completedLessons}
-                    <span className="text-white/45 font-normal">/{userStats.totalLessons}</span>
+                    <span className="text-white/40 font-normal">/{userStats.totalLessons}</span>
                   </div>
-                  <div className="text-xs text-white/62">Aulas concluídas</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wide text-white/48">Aulas concluídas</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-lg font-bold text-brand-cyan">
+                  <div className="text-lg font-bold text-white/95">
                     {userStats.enrolledCourses}
-                    <span className="text-white/45 font-normal"> cursos</span>
+                    <span className="text-white/40 font-normal"> cursos</span>
                   </div>
-                  <div className="text-xs text-white/62">Matrículas ativas</div>
+                  <div className="text-[11px] font-medium uppercase tracking-wide text-white/48">Matrículas ativas</div>
                 </div>
               </div>
             </div>
@@ -356,7 +356,7 @@ export default function StudentLayout() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar premium */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 md:gap-4 md:px-6 bg-white/85 backdrop-blur-xl border-b border-brand-blue/10 shadow-sm supports-[backdrop-filter]:bg-white/75">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[color:var(--card-border)] bg-[color:var(--surface)]/92 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-[color:var(--surface)]/80 md:gap-4 md:px-6">
           <div className="flex flex-1 items-center gap-3 min-w-0">
             {isCommunityPage ? (
               <>
