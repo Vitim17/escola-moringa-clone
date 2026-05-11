@@ -1,5 +1,67 @@
 -- Alunos passam a ver todos os cursos ativos (catálogo corporativo),
 -- sem depender de linha em enrollments. Matrícula continua opcional para relatórios.
+--
+-- Pré-requisito no Supabase (Etapa 7): estas helpers costumam já existir; aqui criamos/recriamos
+-- para o script funcionar mesmo se você não rodou migrações antigas.
+
+CREATE OR REPLACE FUNCTION public.profile_auth_uid(_profile_id uuid, _profile_user_id uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT COALESCE(_profile_user_id, _profile_id);
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_admin(_uid uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE public.profile_auth_uid(p.id, p.user_id) = _uid
+      AND p.role = 'admin'
+      AND COALESCE(p.is_active, true) = true
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.user_roles ur
+    WHERE ur.user_id = _uid AND ur.role::text = 'admin'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_approved_tutor(_uid uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE public.profile_auth_uid(p.id, p.user_id) = _uid
+      AND p.role = 'tutor'
+      AND p.tutor_request_status = 'approved'
+      AND COALESCE(p.is_active, true) = true
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_active_profile(_uid uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE public.profile_auth_uid(p.id, p.user_id) = _uid
+      AND COALESCE(p.is_active, true) = true
+  );
+$$;
 
 CREATE OR REPLACE FUNCTION public.is_student(_uid uuid)
 RETURNS boolean
@@ -20,7 +82,7 @@ AS $$
       OR EXISTS (
         SELECT 1 FROM public.user_roles ur
         WHERE ur.user_id = _uid
-          AND ur.role IN ('student', 'aluno')
+          AND ur.role::text = 'student'
       )
     );
 $$;
